@@ -1,0 +1,484 @@
+=== code-blank-line-indentation
+final	0	text(content)[[sans-regular@17.0]示例：]
+final	1	code(cpp)[int main() {⏎    int a = 0;⏎⏎    for (int i = 0; i < 3; ++i) {⏎        a += i;⏎    }⏎⏎    return a;⏎}]
+final	2	text(content)[[sans-regular@17.0]后文。]
+mathsummary	display=0	displayUnicode=0	inline=0	inlineUnicode=0	embedded=0	embeddedUnicode=0
+stream	17	accepted	578253c3e8dd
+stream	34	accepted	ce23a89f40c2
+stream	51	accepted	fa24c2d7e534
+stream	68	accepted	4fdec5064b33
+stream	85	accepted	0823f6d2ea85
+stream	102	accepted	a1cb99c0f449
+stream	119	accepted	76b9a5e11ea8
+stream	122	accepted	420d6f1ac936
+settled	streamEqualsReopen=true
+invariants	tailOutsideItsBlock=0	tableLeftItsModel=0	tableRebuilt=0	rejected=0
+=== code-with-entities-and-tags
+final	0	text(content)[[sans-regular@17.0]说明：]
+final	1	code(cpp)[std::atomic<int> a(0);⏎std::atomic_store(&a, 10);⏎if (a < b && c) { emit("⏎"); }]
+final	2	text(content)[[sans-regular@17.0]后文。]
+mathsummary	display=0	displayUnicode=0	inline=0	inlineUnicode=0	embedded=0	embeddedUnicode=0
+stream	17	accepted	442658ebfdcf
+stream	34	accepted	8b9ee91c577d
+stream	51	accepted	892284220848
+stream	68	accepted	511aca0c90ac
+stream	85	accepted	2a7360ffbd34
+stream	102	accepted	338376456a38
+stream	104	accepted	56c5f1c2cb53
+settled	streamEqualsReopen=true
+invariants	tailOutsideItsBlock=0	tableLeftItsModel=0	tableRebuilt=0	rejected=0
+=== code-html-break-inside-fence
+final	0	code(python)[# 输出问候⏎name = "Alice"⏎print(name)]
+mathsummary	display=0	displayUnicode=0	inline=0	inlineUnicode=0	embedded=0	embeddedUnicode=0
+stream	17	accepted	e983ff4c8847
+stream	34	accepted	f5fc6f9e56cd
+stream	51	accepted	16d2d050e6ec
+settled	streamEqualsReopen=true
+invariants	tailOutsideItsBlock=0	tableLeftItsModel=0	tableRebuilt=0	rejected=0
+=== table-escaped-pipe
+final	0	table[[cjk-semibold@17.0]函数 || [cjk-semibold@17.0]等价操作 || [mono-semibold@16.0]fetch_and(n) => 等价操作: [mono-regular@16.0]x &= n[sans-regular@17.0]，返回旧值 || [mono-semibold@16.0]fetch_or(n) => 等价操作: [mono-regular@16.0]x |= n[sans-regular@17.0]，返回旧值]
+mathsummary	display=0	displayUnicode=0	inline=0	inlineUnicode=0	embedded=0	embeddedUnicode=0
+stream	17	accepted	5ceae5f7ebc7
+stream	68	accepted	680e100a04d4
+stream	85	accepted	64ca38b2d24a
+stream	102	accepted	27f98676b1c7
+settled	streamEqualsReopen=true
+invariants	tailOutsideItsBlock=0	tableLeftItsModel=0	tableRebuilt=0	rejected=0
+=== table-unescaped-pipe-in-code
+final	0	table[[cjk-semibold@17.0]原子操作 || [cjk-semibold@17.0]等价操作 || [mono-semibold@16.0]fetch_or(n) => 等价操作: [mono-regular@16.0]x |= n[sans-regular@17.0]（返回旧值） || [mono-semibold@16.0]operator++[sans-semibold@17.0] / [mono-semibold@16.0]operator-- => 等价操作: [sans-regular@17.0]前置/后置自增自减]
+mathsummary	display=0	displayUnicode=0	inline=0	inlineUnicode=0	embedded=0	embeddedUnicode=0
+stream	17	accepted	5ceae5f7ebc7
+stream	51	accepted	9fcc48b53f55
+stream	68	accepted	a98254db2ac4
+stream	85	accepted	81466c0d3a1c
+stream	102	accepted	21d64d3ecf8a
+stream	108	accepted	bb05ce983559
+settled	streamEqualsReopen=true
+invariants	tailOutsideItsBlock=0	tableLeftItsModel=0	tableRebuilt=0	rejected=0
+=== table-comparison-and-formula
+final	0	table[[cjk-semibold@17.0]特性 || [cjk-semibold@17.0]原子操作 || [cjk-semibold@17.0]互斥锁 || [cjk-semibold@17.0]复杂度 => 原子操作: [sans-regular@17.0]◻︎ ; 互斥锁: [sans-regular@17.0]需要理解内存序 || [cjk-semibold@17.0]阻塞行为 => 原子操作: [sans-regular@17.0]非阻塞 ; 互斥锁: [sans-regular@17.0]阻塞（线程休眠）]
+math	0	inline	swiftmath	35.0x17.3	4a137b861e8d
+mathsummary	display=0	displayUnicode=0	inline=1	inlineUnicode=0	embedded=0	embeddedUnicode=0
+stream	17	accepted	5ceae5f7ebc7
+stream	51	accepted	ccebf22ab5d4
+stream	68	accepted	8598e18518bd
+stream	85	accepted	2c15b6df8def
+settled	streamEqualsReopen=true
+invariants	tailOutsideItsBlock=0	tableLeftItsModel=0	tableRebuilt=0	rejected=0
+=== headings-and-inline-code
+final	0	text(heading)[[sans-semibold@20.0]C++ 中 [mono-semibold@19.0]std::atomic[sans-semibold@20.0] 的详细介绍]
+final	1	text(heading)[[sans-semibold@17.0]一、什么是 [mono-semibold@16.0]std::atomic]
+final	2	text(heading)[[mono-semibold@16.0]std::atomic_ref]
+final	3	text(content)[[sans-regular@17.0]C++20 引入 [mono-regular@16.0]std::atomic_ref[sans-regular@17.0]，可以对非原子对象临时进行原子操作。]
+mathsummary	display=0	displayUnicode=0	inline=0	inlineUnicode=0	embedded=0	embeddedUnicode=0
+stream	17	accepted	6ce033b3a2f3
+stream	34	accepted	cbf6dbffcd8e
+stream	51	accepted	fad70f95002a
+stream	68	accepted	1c019c1d017f
+stream	85	accepted	1ae5b7edfd0c
+stream	102	accepted	f5968467513e
+stream	119	accepted	d219877ab184
+stream	120	accepted	8b6f78cdbed9
+settled	streamEqualsReopen=true
+invariants	tailOutsideItsBlock=0	tableLeftItsModel=0	tableRebuilt=0	rejected=0
+=== list-labels-and-inline-code
+final	0	text(content)[[sans-regular@17.0]要点：]
+final	1	ul[bullet/0:[mono-semibold@16.0]compare_exchange_strong[cjk-semibold@17.0]：[sans-regular@17.0] 不做伪失败，性能略差。 || bullet/0:[sans-regular@17.0]模板允许编写与类型无关的代码，如 [mono-regular@16.0]template<typename T>[sans-regular@17.0]、[mono-regular@16.0]auto&&[sans-regular@17.0]。 || bullet/0:[sans-regular@17.0]普通条目，含 [mono-regular@16.0]std::vector<int>[sans-regular@17.0] 与 [mono-regular@16.0]a && b[sans-regular@17.0]。]
+mathsummary	display=0	displayUnicode=0	inline=0	inlineUnicode=0	embedded=0	embeddedUnicode=0
+stream	17	accepted	7cb90875f9cf
+stream	34	accepted	9489fa160389
+stream	51	accepted	3b4d8efb9d15
+stream	68	accepted	9ecff9417f0d
+stream	85	accepted	e9e1d328b3ad
+stream	102	accepted	80f29beac006
+stream	119	accepted	d918fdfcbb45
+stream	136	accepted	8d55bafceb24
+stream	141	accepted	1a758cef6993
+settled	streamEqualsReopen=true
+invariants	tailOutsideItsBlock=0	tableLeftItsModel=0	tableRebuilt=0	rejected=0
+=== quote-with-inline-code
+final	0	quote[[sans-medium@16.0]提示：[mono-medium@15.0]memory_order_relaxed[sans-medium@16.0] 只保证原子性，不保证顺序。 第二行引用。]
+mathsummary	display=0	displayUnicode=0	inline=0	inlineUnicode=0	embedded=0	embeddedUnicode=0
+stream	17	accepted	c8df02a6f34c
+stream	34	accepted	1ec7f64030ae
+stream	50	accepted	1bb6ebe38f83
+settled	streamEqualsReopen=true
+invariants	tailOutsideItsBlock=0	tableLeftItsModel=0	tableRebuilt=0	rejected=0
+=== inline-math-and-prices
+final	0	text(content)[[sans-regular@17.0]复杂度为 ◻︎，空间 ◻︎；函数 ◻︎ 连续，区间 ◻︎ 上成立。]
+final	1	text(content)[[sans-regular@17.0]每月 $10，节省 $5，$15.00/百万 tokens。]
+math	0	inline	swiftmath	74.0x17.3	00833cb97fad
+math	0	inline	swiftmath	35.0x17.3	4a137b861e8d
+math	0	inline	swiftmath	32.0x17.3	259072e6c653
+math	0	inline	swiftmath	34.0x17.3	5af6c271183b
+mathsummary	display=0	displayUnicode=0	inline=4	inlineUnicode=0	embedded=0	embeddedUnicode=0
+stream	17	accepted	3d39786fd572
+stream	34	accepted	fbe654fbf30f
+stream	51	accepted	a0b507cc5296
+stream	68	accepted	2305666e7153
+stream	85	accepted	64716b34baff
+stream	90	accepted	af576e8f01ec
+settled	streamEqualsReopen=true
+invariants	tailOutsideItsBlock=0	tableLeftItsModel=0	tableRebuilt=0	rejected=0
+=== unclosed-single-dollar-formulas
+final	0	text(content)[[sans-regular@17.0]复杂度为 ◻︎，空间 ◻︎。]
+final	1	text(content)[[sans-regular@17.0]函数 ◻︎ 连续，区间 ◻︎ 上成立，概率 ◻︎ 已知。]
+final	2	text(content)[[sans-regular@17.0]比例 ◻︎，求和 ◻︎，集合 ◻︎。]
+math	0	inline	swiftmath	74.0x17.3	00833cb97fad
+math	0	inline	swiftmath	35.0x17.3	4a137b861e8d
+math	1	inline	swiftmath	32.0x17.3	259072e6c653
+math	1	inline	swiftmath	34.0x17.3	5af6c271183b
+math	1	inline	swiftmath	55.0x17.3	bad6c2c60ba0
+math	2	inline	swiftmath	7.0x18.3	a576b0ce4208
+math	2	inline	swiftmath	47.0x22.3	6949f14d0f72
+math	2	inline	swiftmath	42.0x17.3	3bf1c5aa3769
+mathsummary	display=0	displayUnicode=0	inline=8	inlineUnicode=0	embedded=0	embeddedUnicode=0
+stream	17	accepted	3d39786fd572
+stream	34	accepted	ee75a3cdf217
+stream	51	accepted	d0815777ecfd
+stream	68	accepted	fc5146fc85d2
+stream	85	accepted	b2f11e45806d
+stream	102	accepted	796946cba320
+stream	119	accepted	9ec4701d9aba
+stream	130	accepted	2a6fdea0adfb
+settled	streamEqualsReopen=true
+invariants	tailOutsideItsBlock=0	tableLeftItsModel=0	tableRebuilt=0	rejected=0
+=== align-star-derivation
+final	0	text(content)[[sans-regular@17.0]Split the input into even- and odd-indexed samples:]
+final	1	fallback[$$⏎\begin{align*}⏎x_n^{\text{even}} &= x_{2n}, && n = 0,\dots,N/2-1,\\⏎x_n^{\text{odd}}  &= x_{2n+1}, && n = 0,\dots,N/2-1.⏎\end{align*}⏎$$]
+final	2	text(content)[[sans-regular@17.0]Rewrite the DFT sum by separating even and odd terms:]
+final	3	fallback[$$⏎\begin{align*}⏎X_k⏎&= \sum_{n=0}^{N/2-1} x_{2n}\,\omega_N^{k(2n)}⏎ + \sum_{n=0}^{N/2-1} x_{2n+1}\,\omega_N^{k(2n+1)} \\⏎&= \sum_{n=0}^{N/2-1} x_{2n}\,(\omega_N^2)^{kn}⏎ + \omega_N^k\sum_{n=0}^{N/2-1} x_{2n+1}\,(\omega_N^2)^{kn}.⏎\end{align*}⏎$$]
+math	1	display	swiftmath	288.0x45.0	35b6eb4b5c90
+math	3	display	swiftmath	351.0x113.7	a6b9fa302576
+mathsummary	display=2	displayUnicode=0	inline=0	inlineUnicode=0	embedded=0	embeddedUnicode=0
+stream	17	accepted	b11765dd5494
+stream	34	accepted	97df9b0d2ab3
+stream	51	accepted	ac7e95006677
+stream	85	accepted	bc68725f4a9a
+stream	102	accepted	f8fa13747984
+stream	119	accepted	d7650caef889
+stream	136	accepted	4578cd1cbbdc
+stream	153	accepted	f8110ab10008
+stream	170	accepted	c9b9cfda7e98
+stream	187	accepted	232eb632c579
+stream	204	accepted	013f6d0b036e
+stream	221	accepted	9dd4c8d73c86
+stream	238	accepted	d52652c5ee0a
+stream	255	accepted	d7c0207faed9
+stream	272	accepted	84eb0210212c
+stream	289	accepted	b8fadea330a0
+stream	306	accepted	d7c13e9a4aaf
+stream	323	accepted	ef3289a48690
+stream	340	accepted	0755d73941c9
+stream	357	accepted	f5cd1bf371e1
+stream	374	accepted	46624e1bfa80
+stream	391	accepted	c86ba2d06e61
+stream	408	accepted	6ce8b8019d32
+stream	425	accepted	dd547e0ddeef
+stream	442	accepted	689d4bec6efa
+stream	459	accepted	f3775ecb7af6
+stream	476	accepted	78fb58a47f47
+stream	493	accepted	0d4288609e99
+settled	streamEqualsReopen=true
+invariants	tailOutsideItsBlock=0	tableLeftItsModel=0	tableRebuilt=0	rejected=0
+=== display-math-and-cases
+final	0	text(content)[[sans-regular@17.0]由此可得：]
+final	1	fallback[$$⏎\sum_{i=1}^{n} x_i = \frac{n(n-1)}{2}⏎$$]
+final	2	text(content)[[sans-regular@17.0]中文分支：]
+final	3	fallback[\[⏎f(x) = \begin{cases} 1 & x > 0 \\ 0 & x \le 0 \end{cases}⏎\]]
+math	1	display	swiftmath	135.3x46.3	454fec442a67
+math	3	display	swiftmath	142.7x36.0	5d94a2c816a0
+mathsummary	display=2	displayUnicode=0	inline=0	inlineUnicode=0	embedded=0	embeddedUnicode=0
+stream	17	accepted	71e3b0c58119
+stream	34	accepted	c54fcf42d452
+stream	51	accepted	9b80d13ad0db
+stream	68	accepted	e0b1fe1ad9f3
+stream	85	accepted	b315afa240d9
+stream	102	accepted	04d4ae1e1a2f
+stream	119	accepted	217ce0f165f4
+stream	122	accepted	d23ddab26e53
+settled	streamEqualsReopen=true
+invariants	tailOutsideItsBlock=0	tableLeftItsModel=0	tableRebuilt=0	rejected=0
+=== spacing-controls-and-short-formulas
+final	0	text(content)[[sans-regular@17.0]构造[cjk-semibold@17.0]拉格朗日函数]
+final	1	fallback[\[⏎\mathcal{L}(\mathbf{x},\lambda) = f(\mathbf{x}) + \lambda\,g(\mathbf{x})⏎\]]
+final	2	text(content)[[sans-regular@17.0]其中 ◻︎ 为常数，◻︎ 与 ◻︎ 是变量，◻︎ 同理。]
+final	3	fallback[\[⏎\begin{cases}⏎\nabla f(\mathbf{x}) = 0,\\[4pt]⏎g(\mathbf{x}) = 0.⏎\end{cases}⏎\]]
+math	1	display	swiftmath	181.3x22.0	c85becb9c279
+math	2	inline	swiftmath	8.0x10.0	2e7d2c03a950
+math	2	inline	swiftmath	10.0x10.0	2d711642b726
+math	2	inline	swiftmath	9.0x10.0	ca978112ca1b
+math	2	inline	swiftmath	19.0x16.0	afd8361c6ffc
+math	3	display	swiftmath	120.7x39.7	53dbc1985545
+mathsummary	display=2	displayUnicode=0	inline=4	inlineUnicode=0	embedded=0	embeddedUnicode=0
+stream	17	accepted	0f9800a5b1d7
+stream	34	accepted	1bfadaa60fc5
+stream	51	accepted	db9cf7003990
+stream	68	accepted	38e077c64fcc
+stream	85	accepted	58e7d008e204
+stream	102	accepted	856034352eac
+stream	119	accepted	ed5115107b44
+stream	136	accepted	41571facae78
+stream	170	accepted	a1fc9e06aa2b
+stream	187	accepted	605aec8be1e8
+stream	204	accepted	a03b73d4a995
+stream	220	accepted	34d2b9e1aeee
+settled	streamEqualsReopen=true
+invariants	tailOutsideItsBlock=0	tableLeftItsModel=0	tableRebuilt=0	rejected=0
+=== cjk-strong-and-divider
+final	0	text(content)[[sans-regular@17.0]这是[cjk-semibold@17.0]性能强大[sans-regular@17.0]的语言，典型的[sans-semibold@17.0]“未定式”[sans-regular@17.0]需要单独讨论。]
+final	1	divider
+final	2	text(heading)[[sans-semibold@17.0]总结]
+final	3	text(content)[[sans-regular@17.0]结论是 ◻︎ 的实现足够。]
+math	3	inline	swiftmath	37.0x17.3	387008096a41
+mathsummary	display=0	displayUnicode=0	inline=1	inlineUnicode=0	embedded=0	embeddedUnicode=0
+stream	17	accepted	e0ab417320ac
+stream	34	accepted	313078282d6b
+stream	51	accepted	6edef952e63c
+stream	65	accepted	ec15d79282d2
+settled	streamEqualsReopen=true
+invariants	tailOutsideItsBlock=0	tableLeftItsModel=0	tableRebuilt=0	rejected=0
+=== table-cell-marker-opens-mid-cell
+final	0	table[[cjk-semibold@17.0]名称 || [cjk-semibold@17.0]说明 || [mono-semibold@16.0]fetch_or => 说明: [sans-regular@17.0]返回[cjk-semibold@17.0]旧值[sans-regular@17.0]，再写回 || [mono-semibold@16.0]swap => 说明: [sans-regular@17.0]直接[cjk-semibold@17.0]替换[sans-regular@17.0]当前值]
+mathsummary	display=0	displayUnicode=0	inline=0	inlineUnicode=0	embedded=0	embeddedUnicode=0
+stream	17	accepted	5ceae5f7ebc7
+stream	51	accepted	bce368a0f00a
+stream	68	accepted	c615ad9f7955
+stream	80	accepted	a89ca77bdcde
+settled	streamEqualsReopen=true
+invariants	tailOutsideItsBlock=0	tableLeftItsModel=0	tableRebuilt=0	rejected=0
+=== table-cell-text-shortens-on-close
+final	0	table[[cjk-semibold@17.0]键 || [cjk-semibold@17.0]值 || [sans-medium-italic@17.0]BL => 值: [sans-regular@17.0]基线 || [sans-medium-italic@17.0]ECX => 值: [sans-regular@17.0]扩展]
+mathsummary	display=0	displayUnicode=0	inline=0	inlineUnicode=0	embedded=0	embeddedUnicode=0
+stream	17	accepted	5ceae5f7ebc7
+stream	34	accepted	a32a82d38230
+stream	51	accepted	bd108533366f
+settled	streamEqualsReopen=true
+invariants	tailOutsideItsBlock=0	tableLeftItsModel=0	tableRebuilt=0	rejected=0
+=== emoji-completed-by-next-chunk
+final	0	text(content)[[sans-regular@17.0]⚠️ 注意：这一段以带变体选择符的 emoji 开头。]
+final	1	text(content)[[sans-regular@17.0]👍🏻 第二段以带肤色的 emoji 开头。]
+final	2	text(content)[[sans-regular@17.0]1️⃣ 第一步，🇨🇳 国旗在段落中间。]
+final	3	ul[bullet/0:[sans-regular@17.0]✔️ 列表项以 emoji 开头 || bullet/0:[sans-regular@17.0]👨‍👩‍👧 家庭]
+final	4	text(content)[[sans-regular@17.0]最后一段。]
+mathsummary	display=0	displayUnicode=0	inline=0	inlineUnicode=0	embedded=0	embeddedUnicode=0
+stream	17	accepted	e944fa2c549e
+stream	34	accepted	da29889112e7
+stream	51	accepted	350c96696a39
+stream	68	accepted	06f59a1345bc
+stream	85	accepted	a45d04b19f29
+stream	99	accepted	4cee7bb2c47b
+settled	streamEqualsReopen=true
+invariants	tailOutsideItsBlock=0	tableLeftItsModel=0	tableRebuilt=0	rejected=0
+=== fence-longer-fence-quotes-shorter-ones
+final	0	text(content)[[sans-regular@17.0]模板如下：]
+final	1	code(markdown)[# 项目名⏎⏎```bash⏎npm install⏎```⏎⏎说明文字。]
+final	2	text(content)[[sans-regular@17.0]后文。]
+mathsummary	display=0	displayUnicode=0	inline=0	inlineUnicode=0	embedded=0	embeddedUnicode=0
+stream	17	accepted	580187d83b39
+stream	34	accepted	1611a08b0925
+stream	51	accepted	5e5407e1af6d
+stream	67	accepted	f124d3282d7e
+settled	streamEqualsReopen=true
+invariants	tailOutsideItsBlock=0	tableLeftItsModel=0	tableRebuilt=0	rejected=0
+=== fence-info-string-line-stays-code
+final	0	text(content)[[sans-regular@17.0]示例：]
+final	1	code(text)[正文第一行⏎```python 这一行不是结束围栏⏎正文第三行]
+final	2	text(content)[[sans-regular@17.0]后文。]
+mathsummary	display=0	displayUnicode=0	inline=0	inlineUnicode=0	embedded=0	embeddedUnicode=0
+stream	17	accepted	e8ca586f35d2
+stream	34	accepted	182b50309702
+stream	51	accepted	df0e628ba1ce
+stream	53	accepted	feb46c919fb1
+settled	streamEqualsReopen=true
+invariants	tailOutsideItsBlock=0	tableLeftItsModel=0	tableRebuilt=0	rejected=0
+=== fence-code-span-at-line-start
+final	0	text(content)[[mono-regular@16.0]print()[sans-regular@17.0] 是一个函数。]
+final	1	text(content)[[sans-regular@17.0]下一段。]
+mathsummary	display=0	displayUnicode=0	inline=0	inlineUnicode=0	embedded=0	embeddedUnicode=0
+stream	17	accepted	4fa2455bf4a0
+stream	26	accepted	c7dc4d4de1cc
+settled	streamEqualsReopen=true
+invariants	tailOutsideItsBlock=0	tableLeftItsModel=0	tableRebuilt=0	rejected=0
+=== cjk-text-inside-formulas
+final	0	text(content)[[sans-regular@17.0]若流动是稳态，则沿一条流线有]
+final	1	fallback[$$⏎\frac{p}{\rho}⏎+⏎\frac{|\mathbf{u}|^2}{2}⏎+⏎gz⏎=⏎\text{常数}.⏎$$]
+final	2	text(content)[[sans-regular@17.0]级数 ◻︎ 满足]
+final	3	fallback[$$⏎\begin{cases}⏎\text{收敛,} & p > 1 \\⏎\text{发散,} & p \le 1⏎\end{cases}⏎$$]
+final	4	text(content)[[sans-regular@17.0]其中 $x_i \text{（最大值）}$ 同理。]
+math	1	display	swiftmath	163.3x43.7	39469e177afe
+math	2	inline	swiftmath	54.0x17.3	b02da540f67d
+math	3	display	swiftmath	117.0x44.0	550d1c60ed06
+mathsummary	display=2	displayUnicode=0	inline=1	inlineUnicode=0	embedded=0	embeddedUnicode=0
+stream	17	accepted	a2e8e5d0f42b
+stream	34	accepted	2db058482ceb
+stream	51	accepted	e8731e5cbe29
+stream	68	accepted	e42db3a2707a
+stream	85	accepted	6646a9cb02a5
+stream	102	accepted	b1c4f78f4243
+stream	136	accepted	357eb5ae34e6
+stream	153	accepted	9cf1ba1acfc9
+stream	170	accepted	52d93ca9db6b
+stream	187	accepted	63be7f925627
+stream	204	accepted	3fe9f03031e8
+settled	streamEqualsReopen=true
+invariants	tailOutsideItsBlock=0	tableLeftItsModel=0	tableRebuilt=0	rejected=0
+=== display-row-led-by-plus-and-a-letter
+final	0	text(content)[[sans-regular@17.0]Indeed,]
+final	1	fallback[$$⏎-ax^2+bx+c = -a\left(x-\frac{b}{2a}\right)^2⏎+ c+\frac{b^2}{4a}.⏎$$]
+final	2	text(content)[[sans-regular@17.0]This formula is useful.]
+math	1	display	swiftmath	322.0x44.3	cb8c910c6a2e
+mathsummary	display=1	displayUnicode=0	inline=0	inlineUnicode=0	embedded=0	embeddedUnicode=0
+stream	17	accepted	0f6f4f11a1ff
+stream	34	accepted	244443b50235
+stream	51	accepted	9e8edefc9c7a
+stream	68	accepted	8843a753f437
+stream	85	accepted	1125c59aaea1
+stream	102	accepted	cd7bf14733fb
+stream	104	accepted	9748e67b2170
+settled	streamEqualsReopen=true
+invariants	tailOutsideItsBlock=0	tableLeftItsModel=0	tableRebuilt=0	rejected=0
+=== circled-operators-labelled-arrows-tuple-lists
+final	0	text(heading)[[sans-semibold@17.0]9.2 Convolution Theorem]
+final	1	text(content)[[sans-regular@17.0]The DFT converts circular convolution into multiplication:]
+final	2	fallback[$$⏎x_n \circledast y_n \xrightarrow{\text{DFT}} X_k \cdot Y_k⏎$$]
+final	3	text(content)[[sans-regular@17.0]若向量组◻︎ [cjk-semibold@17.0]线性无关[sans-regular@17.0]，则格拉姆矩阵[cjk-semibold@17.0]可逆[sans-regular@17.0]。]
+final	4	ol[2:[sans-regular@17.0]子问题长度 ◻︎：对 ◻︎ 执行蝴蝶操作，旋转因子 ◻︎。 || 3:[sans-regular@17.0]子问题长度 ◻︎：对 ◻︎ 执行蝴蝶操作，旋转因子 ◻︎。]
+math	2	display	swiftmath	154.3x30.0	24e58db41254
+math	3	inline	swiftmath	88.0x16.3	906e7c469a9a
+math	4	inline	swiftmath	47.0x12.0	d93043758ca9
+math	4	inline	swiftmath	174.0x17.3	c2d0b4b66b43
+math	4	inline	swiftmath	57.0x19.0	8496862eedf9
+math	4	inline	swiftmath	47.0x12.0	7538a05149fc
+math	4	inline	swiftmath	174.0x17.3	5e1b18baec40
+math	4	inline	swiftmath	57.0x19.0	e4d83f78ecc6
+mathsummary	display=1	displayUnicode=0	inline=7	inlineUnicode=0	embedded=0	embeddedUnicode=0
+stream	17	accepted	88bb7907197c
+stream	34	accepted	89e102cff9bb
+stream	51	accepted	df3314161152
+stream	68	accepted	b779d7f8c4c5
+stream	85	accepted	658fb6fbeb06
+stream	102	accepted	088461d1b28e
+stream	119	accepted	d3de2380a61f
+stream	136	accepted	e2d841c3d656
+stream	153	accepted	78923f51515a
+stream	170	accepted	f915b5f8f8e3
+stream	187	accepted	bead14418bfe
+stream	204	accepted	173d76a123a9
+stream	221	accepted	8ffdb44f45b8
+stream	238	accepted	950fc6f7892c
+stream	255	accepted	ca0fc263eee3
+stream	272	accepted	b471466b97da
+stream	289	accepted	a8b0220c7822
+stream	306	accepted	42764f7a2980
+stream	340	accepted	b5274e35bbf7
+stream	355	accepted	b588193e0917
+settled	streamEqualsReopen=true
+invariants	tailOutsideItsBlock=0	tableLeftItsModel=0	tableRebuilt=0	rejected=0
+=== break-tag-inside-a-table-cell
+final	0	text(heading)[[sans-semibold@17.0]性质]
+final	1	table[[cjk-semibold@17.0]性质 || [cjk-semibold@17.0]说明 || [cjk-semibold@17.0]对称性（实数）或[sans-semibold@17.0] [cjk-semibold@17.0]厄米特性（复数） => 说明: [sans-regular@17.0]◻︎（实）⏎◻︎（复），即 ◻︎ 或 ◻︎。 || [cjk-semibold@17.0]半正定 => 说明: [sans-regular@17.0]对任意实向量 ◻︎，有 ◻︎。 || [cjk-semibold@17.0]不变性 => 说明: [sans-regular@17.0]在正交（酉）变换下不变。]
+final	2	divider
+math	1	inline	swiftmath	69.0x19.3	d70eaad3c59c
+math	1	inline	swiftmath	69.0x23.0	d0a75838a7ce
+math	1	inline	swiftmath	59.0x15.3	6b9b2e2cd888
+math	1	inline	swiftmath	55.0x15.3	0286a72fbd0d
+math	1	inline	swiftmath	50.0x13.0	ea1faeee020a
+math	1	inline	swiftmath	174.0x21.3	1596960988e6
+mathsummary	display=0	displayUnicode=0	inline=6	inlineUnicode=0	embedded=0	embeddedUnicode=0
+stream	17	accepted	a69389e26be7
+stream	85	accepted	cac5e0cd5508
+stream	102	accepted	0d066aacec5f
+stream	119	accepted	65f69c2eb449
+stream	136	accepted	a09eecf59ff4
+stream	153	accepted	68d4d54e1c08
+stream	170	accepted	e800e30841f0
+stream	187	accepted	05491ea767ca
+stream	221	accepted	efa0c8524981
+stream	289	accepted	97a2e10f493b
+stream	306	accepted	23d109fed515
+stream	320	accepted	60d44d1439c1
+settled	streamEqualsReopen=true
+invariants	tailOutsideItsBlock=0	tableLeftItsModel=0	tableRebuilt=0	rejected=0
+=== delimited-matrix-in-a-list-item
+final	0	ul[bullet/0:[sans-regular@17.0]此外，列数大于行数时，齐次方程 ◻︎ 有非零解，◻︎ 根本不可逆。 || bullet/0:[cjk-semibold@17.0]反例：[sans-regular@17.0] 设 ◻︎（◻︎），◻︎（◻︎），则 ◻︎。]
+final	1	text(heading)[[sans-semibold@17.0]总结建议]
+math	0	inline	swiftmath	54.0x13.3	bed22a39d318
+math	0	inline	swiftmath	13.0x13.0	559aead08264
+math	0	inline	swiftmath	109.0x17.3	8367914797c0
+math	0	inline	swiftmath	38.0x12.3	c121eba56e69
+math	0	inline	swiftmath	74.0x53.3	af6d5a23090e
+math	0	inline	swiftmath	38.0x12.3	4a8fa03aca29
+math	0	inline	swiftmath	112.0x17.3	867007f17199
+mathsummary	display=0	displayUnicode=0	inline=7	inlineUnicode=0	embedded=0	embeddedUnicode=0
+stream	17	accepted	ef276d686feb
+stream	34	accepted	c85cf3281e87
+stream	51	accepted	ee1654aa6744
+stream	68	accepted	57768a78f658
+stream	102	accepted	65fd16fb4a09
+stream	119	accepted	e2d651561877
+stream	170	accepted	3e0f48f8bc99
+stream	187	accepted	a5cf76d0b010
+stream	202	accepted	999b6b74be9e
+settled	streamEqualsReopen=true
+invariants	tailOutsideItsBlock=0	tableLeftItsModel=0	tableRebuilt=0	rejected=0
+=== fence-inside-a-quote
+final	0	quote[[sans-medium@16.0]说明：]
+final	1	quote[]
+final	2	code(python)[print(1)]
+final	3	quote[[sans-medium@16.0]1. 第一项]
+final	4	quote[]
+final	5	quote[[sans-medium@16.0]第一项的第二段]
+final	6	quote[]
+final	7	code(-)[code here]
+final	8	quote[[sans-medium@16.0]2. 第二项]
+final	9	text(content)[[sans-regular@17.0]后文。]
+mathsummary	display=0	displayUnicode=0	inline=0	inlineUnicode=0	embedded=0	embeddedUnicode=0
+stream	17	accepted	49bcaa0a9dc1
+stream	34	accepted	5cb6b0ad0be1
+stream	51	accepted	14bda4986c35
+stream	68	accepted	82b0152e6369
+stream	85	accepted	e27f1e82cad6
+stream	102	accepted	4f182b865e27
+stream	110	accepted	5d12a6ef04c0
+settled	streamEqualsReopen=true
+invariants	tailOutsideItsBlock=0	tableLeftItsModel=0	tableRebuilt=0	rejected=0
+=== fence-in-a-list-item-after-a-blank-line
+final	0	ol[1:[sans-regular@17.0]第一步：安装依赖]
+final	1	text(content)[[sans-regular@17.0]这是第一步的第二段说明。]
+final	2	code(bash)[npm install⏎  --save-dev]
+final	3	ol[2:[sans-regular@17.0]第二步：运行]
+mathsummary	display=0	displayUnicode=0	inline=0	inlineUnicode=0	embedded=0	embeddedUnicode=0
+stream	17	accepted	5233015fc4fd
+stream	34	accepted	ef2057a05bbb
+stream	51	accepted	ae5b57852744
+stream	68	accepted	810950845350
+stream	85	accepted	9b379cbe4a7b
+stream	89	accepted	5a691f6a2b1a
+settled	streamEqualsReopen=true
+invariants	tailOutsideItsBlock=0	tableLeftItsModel=0	tableRebuilt=0	rejected=0
+=== list-item-continuation-ending-in-a-colon
+final	0	text(content)[[sans-regular@17.0]在实际应用中会遇到变形。]
+final	1	ul[bullet/0:[cjk-semibold@17.0]变体一（含常数系数）：[sans-regular@17.0] 若已知 ◻︎，则：]
+final	2	fallback[$$\int e^{-ax^2} dx = \sqrt{\frac{\pi}{a}}$$]
+final	3	text(content)[[sans-medium-italic@17.0]证明：[sans-regular@17.0] 令 ◻︎ 即可。]
+final	4	ul[bullet/0:[cjk-semibold@17.0]变体二：[sans-regular@17.0] 若含有一次项 ◻︎：]
+final	5	fallback[$$x^2 + bx$$]
+math	1	inline	swiftmath	41.0x13.0	4ead0c05f2f7
+math	2	display	swiftmath	130.7x44.0	059940474bf9
+math	3	inline	swiftmath	66.0x18.0	954895317936
+math	4	inline	swiftmath	18.0x12.3	3ff1726cd443
+math	5	display	swiftmath	57.7x16.7	71f30d3b2e97
+mathsummary	display=2	displayUnicode=0	inline=3	inlineUnicode=0	embedded=0	embeddedUnicode=0
+stream	17	accepted	44c7d118309a
+stream	34	accepted	47732871daac
+stream	51	accepted	1ecf8e79560c
+stream	68	accepted	e2ea0962aa58
+stream	85	accepted	63f4bf0c5c92
+stream	102	accepted	f7cc5ed48704
+stream	119	accepted	a70b38f73f67
+stream	136	accepted	ebbfb6627156
+stream	153	accepted	9503165795b1
+stream	167	accepted	68cba5d37305
+settled	streamEqualsReopen=true
+invariants	tailOutsideItsBlock=0	tableLeftItsModel=0	tableRebuilt=0	rejected=0
