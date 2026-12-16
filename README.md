@@ -184,15 +184,14 @@ picks the document.
 ## Used in Oryn
 
 OrynMarkdown draws the answers in Oryn, an iPhone app for chatting with
-language models. These were recorded on an iPhone 16 Pro. In the first
-two, a model answers a prompt asking for an italic term, inline and display
-formulas, a nested list, a table and a short function; that recording plays
-at two-thirds speed. The third, at real speed, is a derivation of the fast
+language models. Both were recorded on an iPhone 16 Pro. In the first, a
+model answers a prompt asking for an italic term, inline and display
+formulas, a nested list, a table and a short function; it plays at
+two-thirds speed. The second, at real speed, is a derivation of the fast
 Fourier transform, dense with display formulas.
 
 <p align="center">
   <img src="docs/images/OrynStreaming.gif" width="260" alt="An answer streaming in Oryn: a heading, a paragraph with an italic term and inline math, a display formula, a numbered list with nested bullets, a comparison table, and a Python function">
-  <img src="docs/images/OrynMath.png" width="260" alt="The finished answer in Oryn: the closed form of the geometric series as a display formula and a numbered derivation whose second step has nested bullets">
   <img src="docs/images/OrynFormulas.gif" width="260" alt="A derivation of the fast Fourier transform streaming in Oryn at real speed: sums with subscripts and superscripts, multi-line equations, boxed results and a recurrence">
 </p>
 
