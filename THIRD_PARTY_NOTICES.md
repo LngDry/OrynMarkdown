@@ -1,6 +1,8 @@
 # Third-party notices
 
-OrynMarkdown builds on the following work. Each keeps its own license.
+OrynMarkdown's own code -- the OrynMarkdown and OrynMarkdownManifest sources
+and the tests -- is under the MIT License in `LICENSE`. It builds on the
+following work, each under its own license.
 
 ## Included in this repository
 
