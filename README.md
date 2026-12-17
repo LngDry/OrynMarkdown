@@ -1,5 +1,8 @@
 # OrynMarkdown
 
+[![Swift versions](https://img.shields.io/endpoint?url=https%3A%2F%2Fswiftpackageindex.com%2Fapi%2Fpackages%2FLngDry%2FOrynMarkdown%2Fbadge%3Ftype%3Dswift-versions)](https://swiftpackageindex.com/LngDry/OrynMarkdown)
+[![Platforms](https://img.shields.io/endpoint?url=https%3A%2F%2Fswiftpackageindex.com%2Fapi%2Fpackages%2FLngDry%2FOrynMarkdown%2Fbadge%3Ftype%3Dplatforms)](https://swiftpackageindex.com/LngDry/OrynMarkdown)
+
 A SwiftUI Markdown renderer for answers that are still being written. Feed it
 the text received so far and it draws what is complete: paragraphs grow word
 by word, tables and lists fill in place, code is highlighted as it arrives,
