@@ -37,6 +37,35 @@ enum AssistantMarkdownTableLineScanner {
         return Array(cells)
     }
 
+    /// The alignment a divider cell asks for: a colon on the left, on the
+    /// right, or on both sides of its dashes.
+    nonisolated static func columnAlignment(
+        ofDividerCell cell: String
+    ) -> AssistantMarkdownTableColumnAlignment? {
+        let cell = cell.trimmingCharacters(in: .whitespacesAndNewlines)
+        switch (cell.hasPrefix(":"), cell.hasSuffix(":")) {
+        case (true, true): return .center
+        case (true, false): return .left
+        case (false, true): return .right
+        case (false, false): return nil
+        }
+    }
+
+    /// The alignment of each column when `line` is a divider row, as the
+    /// table normalizer reads one: outer pipes may be doubled or missing.
+    nonisolated static func dividerAlignments(
+        in line: String
+    ) -> [AssistantMarkdownTableColumnAlignment?]? {
+        let cells = rawCells(in: line)
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .drop { $0.isEmpty }
+            .reversed()
+            .drop { $0.isEmpty }
+            .reversed()
+        guard cells.count >= 2, isTableDividerRow(Array(cells)) else { return nil }
+        return cells.map { columnAlignment(ofDividerCell: $0) }
+    }
+
     nonisolated static func rawCells(in line: String) -> [String] {
         AssistantMarkdownLexicalScanner.rawTableCells(in: line)
     }

@@ -49,11 +49,10 @@ struct AssistantStreamingTableCardView: View {
 }
 
 private struct AssistantStreamingComparisonTableView: View {
-    private static let columnWidth: CGFloat = 148
     @ObservedObject var model: AssistantStreamingTableModel
 
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
+        AssistantComparisonTableScrollView(columns: model.columns) {
             VStack(alignment: .leading, spacing: 0) {
                 headerRow
                 Divider()
@@ -77,11 +76,10 @@ private struct AssistantStreamingComparisonTableView: View {
 
     private var headerRow: some View {
         HStack(alignment: .top, spacing: 0) {
-            ForEach(Array(model.headers.enumerated()), id: \.offset) { _, header in
-                AssistantStreamingTableTextView(model: header)
-                    .frame(width: Self.columnWidth, alignment: .leading)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 7)
+            ForEach(Array(model.headers.enumerated()), id: \.offset) { column, header in
+                AssistantComparisonTableCell(column: column, verticalPadding: 7) {
+                    AssistantStreamingTableTextView(model: header)
+                }
             }
         }
     }
@@ -92,16 +90,14 @@ private struct AssistantStreamingComparisonTableRow: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
-            AssistantStreamingTableTextView(model: row.title)
-                .frame(width: 148, alignment: .leading)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 9)
+            AssistantComparisonTableCell(column: 0, verticalPadding: 9) {
+                AssistantStreamingTableTextView(model: row.title)
+            }
 
-            ForEach(row.fields) { field in
-                AssistantStreamingTableTextView(model: field.value)
-                    .frame(width: 148, alignment: .leading)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 9)
+            ForEach(Array(row.fields.enumerated()), id: \.element.id) { offset, field in
+                AssistantComparisonTableCell(column: offset + 1, verticalPadding: 9) {
+                    AssistantStreamingTableTextView(model: field.value)
+                }
             }
         }
     }
@@ -156,12 +152,10 @@ private struct AssistantStreamingTableTextView: View {
 }
 
 private struct AssistantComparisonTableView: View {
-    private static let columnWidth: CGFloat = 148
-
     let table: AssistantMarkdownTableRenderModel
 
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
+        AssistantComparisonTableScrollView(columns: table.columns) {
             VStack(alignment: .leading, spacing: 0) {
                 row(table.headers, isHeader: true)
                 Divider()
@@ -183,14 +177,10 @@ private struct AssistantComparisonTableView: View {
 
     private func row(_ cells: [NSAttributedString], isHeader: Bool) -> some View {
         HStack(alignment: .top, spacing: 0) {
-            ForEach(Array(cells.enumerated()), id: \.offset) { _, cell in
-                MarkdownSelectableTextView(attributedText: cell)
-                    .frame(
-                        width: Self.columnWidth,
-                        alignment: .leading
-                    )
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, isHeader ? 7 : 9)
+            ForEach(Array(cells.enumerated()), id: \.offset) { column, cell in
+                AssistantComparisonTableCell(column: column, verticalPadding: isHeader ? 7 : 9) {
+                    MarkdownSelectableTextView(attributedText: cell)
+                }
             }
         }
     }

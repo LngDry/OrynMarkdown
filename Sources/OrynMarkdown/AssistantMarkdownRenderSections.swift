@@ -131,12 +131,21 @@ nonisolated struct AssistantQuoteRenderLine {
 nonisolated struct AssistantMarkdownTableRenderModel {
     let headers: [NSAttributedString]
     let rows: [AssistantMarkdownTableRenderRow]
+    /// Only the comparison layout has columns; empty otherwise.
+    let columns: AssistantComparisonTableColumns
 
     var usesComparisonLayout: Bool {
-        // Header width is stable as soon as the table divider arrives. Do not
-        // let a partially streamed data row switch the entire card between
-        // comparison and field layouts.
-        headers.count >= 3
+        Self.usesComparisonLayout(columnCount: headers.count)
+    }
+
+    /// Header width is stable as soon as the table divider arrives. Do not
+    /// let a partially streamed data row switch the entire card between
+    /// comparison and field layouts.
+    ///
+    /// Only this layout has columns, so only it follows the divider's
+    /// alignment; a two-column table is a list of labelled fields.
+    static func usesComparisonLayout(columnCount: Int) -> Bool {
+        columnCount >= 3
     }
 }
 
@@ -397,8 +406,28 @@ enum AssistantMarkdownRenderSectionBuilder {
             table.headers.indices.contains(index) ? table.headers[index] : []
         }
 
+        func textAlignment(ofColumn column: Int) -> NSTextAlignment {
+            guard AssistantMarkdownTableRenderModel
+                    .usesComparisonLayout(columnCount: columnCount),
+                  table.columnAlignments.indices.contains(column) else {
+                return .natural
+            }
+            switch table.columnAlignments[column] {
+            case .center: return .center
+            case .right: return .right
+            case .left, nil: return .natural
+            }
+        }
+
+        let headers = paddedHeaders.enumerated().map { column, header in
+            AssistantMarkdownAttributedTextRenderer.renderTableTitleLine(
+                header,
+                alignment: textAlignment(ofColumn: column)
+            )
+        }
+
         return AssistantMarkdownTableRenderModel(
-            headers: paddedHeaders.map(AssistantMarkdownAttributedTextRenderer.renderTableTitleLine),
+            headers: headers,
             rows: table.rows.map { row in
                 let paddedCells = (0..<columnCount).map { index -> [AssistantMarkdownInline] in
                     row.cells.indices.contains(index) ? row.cells[index] : []
@@ -411,15 +440,28 @@ enum AssistantMarkdownRenderSectionBuilder {
                     )
                     return AssistantMarkdownTableRenderField(
                         label: headerText.isEmpty ? nil : headerText,
-                        value: AssistantMarkdownAttributedTextRenderer.renderTableFieldLine(cell)
+                        value: AssistantMarkdownAttributedTextRenderer.renderTableFieldLine(
+                            cell,
+                            alignment: textAlignment(ofColumn: headerIndex)
+                        )
                     )
                 }
 
                 return AssistantMarkdownTableRenderRow(
-                    title: AssistantMarkdownAttributedTextRenderer.renderTableTitleLine(titleCell),
+                    title: AssistantMarkdownAttributedTextRenderer.renderTableTitleLine(
+                        titleCell,
+                        alignment: textAlignment(ofColumn: 0)
+                    ),
                     fields: fields
                 )
-            }
+            },
+            columns: AssistantMarkdownTableRenderModel
+                .usesComparisonLayout(columnCount: columnCount)
+                ? AssistantComparisonTableColumns(
+                    headers: headers,
+                    alignments: headers.indices.map(textAlignment(ofColumn:))
+                )
+                : AssistantComparisonTableColumns(columns: [])
         )
     }
 }

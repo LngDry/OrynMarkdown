@@ -144,10 +144,19 @@ final class AssistantStreamingQuoteLine: ObservableObject, Identifiable {
 final class AssistantStreamingCodeModel: ObservableObject {
     let language: String?
     @Published private(set) var code: String
+    /// Whether the closing fence has arrived. The code does not change with
+    /// it; a block the app draws itself does (`AssistantContentBlock`).
+    @Published private(set) var isClosed: Bool
 
-    init(language: String?, code: String) {
+    init(language: String?, code: String, isClosed: Bool) {
         self.language = language
         self.code = code
+        self.isClosed = isClosed
+    }
+
+    func updateIsClosed(_ isClosed: Bool) {
+        guard isClosed != self.isClosed else { return }
+        self.isClosed = isClosed
     }
 
     func canUpdate(language: String?, code: String) -> Bool {
@@ -245,6 +254,8 @@ final class AssistantStreamingMarkdownTextModel: ObservableObject {
 final class AssistantStreamingTableModel: ObservableObject {
     let headers: [AssistantStreamingMarkdownTextModel]
     let usesComparisonLayout: Bool
+    /// Fixed with the header: the widths hold while the rows stream in.
+    let columns: AssistantComparisonTableColumns
     @Published private(set) var rows: [AssistantStreamingTableRowModel]
 
     init(table: AssistantMarkdownTableRenderModel) {
@@ -255,6 +266,7 @@ final class AssistantStreamingTableModel: ObservableObject {
             )
         }
         self.usesComparisonLayout = table.usesComparisonLayout
+        self.columns = table.columns
         self.rows = table.rows.enumerated().map { offset, row in
             AssistantStreamingTableRowModel(offset: offset, row: row)
         }

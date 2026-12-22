@@ -14,7 +14,8 @@ import UIKit
 ///
 /// The other public pieces are settings read from the environment
 /// (`assistantCodeTheme`, `assistantCodeReader`,
-/// `assistantCodeBlockSurface`) and `MarkdownRevealPreference`. Everything
+/// `assistantCodeBlockSurface`), the fenced blocks the app draws itself
+/// (`assistantContentBlocks`) and `MarkdownRevealPreference`. Everything
 /// marked `@_spi(OrynHost)` is the Oryn app's own hooks and measurement and
 /// may change without notice.
 public struct AssistantMarkdownDocumentTextView: View {
@@ -490,7 +491,10 @@ struct AssistantStreamingMarkdownBlockView: View {
                 AssistantStreamingQuoteView(model: stableQuote)
                     .assistantMarkdownRevealsOnAppear("quote")
             } else if let stableCode = block.stableCode {
-                AssistantStreamingCodeBlockView(model: stableCode)
+                AssistantStreamingCodeBlockView(
+                    model: stableCode,
+                    isOpenTail: isOpenTail
+                )
             } else if let stableTable = block.stableTable {
                 AssistantStreamingTableCardView(model: stableTable)
             } else if block.stableDivider {
@@ -529,9 +533,14 @@ struct AssistantStreamingMarkdownBlockView: View {
 
 private struct AssistantStreamingCodeBlockView: View {
     @ObservedObject var model: AssistantStreamingCodeModel
+    let isOpenTail: Bool
 
     var body: some View {
-        AssistantCodeBlockView(language: model.language, code: model.code)
+        AssistantFencedBlockView(
+            language: model.language,
+            code: model.code,
+            isComplete: model.isClosed || !isOpenTail
+        )
     }
 }
 

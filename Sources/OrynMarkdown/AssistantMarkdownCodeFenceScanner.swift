@@ -1,6 +1,15 @@
 import Foundation
 
 enum AssistantMarkdownCodeFenceScanner {
+    /// Whether the code block `markdown` ends with is still open.
+    nonisolated static func endsInsideFence(_ markdown: String) -> Bool {
+        var fence = AssistantMarkdownLexicalScanner.FenceTracker()
+        for line in markdown.split(separator: "\n", omittingEmptySubsequences: false) {
+            fence.isFence(line.trimmingCharacters(in: .whitespacesAndNewlines))
+        }
+        return fence.isInsideCodeFence
+    }
+
     nonisolated static func language(from line: String) -> String? {
         guard let fence = AssistantMarkdownLexicalScanner.openingFence(line) else {
             return nil

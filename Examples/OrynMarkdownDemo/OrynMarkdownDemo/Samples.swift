@@ -4,6 +4,7 @@ enum Sample: String, CaseIterable, Identifiable {
     case math
     case code
     case chinese
+    case blocks
 
     var id: String { rawValue }
 
@@ -13,6 +14,7 @@ enum Sample: String, CaseIterable, Identifiable {
         case .math: "Math"
         case .code: "Code"
         case .chinese: "中文"
+        case .blocks: "Content blocks"
         }
     }
 
@@ -22,8 +24,34 @@ enum Sample: String, CaseIterable, Identifiable {
         case .math: Self.mathText
         case .code: Self.codeText
         case .chinese: Self.chineseText
+        case .blocks: Self.blocksText
         }
     }
+
+    private static let blocksText = #"""
+    The three plans side by side:
+
+    | Plan | Price | Share | Notes |
+    | :--- | ---: | :---: | --- |
+    | Basic | 9.90 | 25% | One seat |
+    | Team | 1,280.00 | 60% | Billed yearly |
+    | Enterprise | 24,500.00 | 15% | On request |
+
+    The block below is a `bars` fence. The package knows nothing about it:
+    the app registers the language and draws each line as it arrives.
+
+    ```bars
+    Basic, 25
+    Team, 60
+    Enterprise, 15
+    ```
+
+    A fence nobody registered is a code block, as always:
+
+    ```json
+    { "plan": "Team", "share": 60 }
+    ```
+    """#
 
     private static let overviewText = #"""
     # Streaming Markdown

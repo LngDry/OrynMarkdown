@@ -537,6 +537,31 @@ enum AssistantMarkdownLexicalScanner {
         return cells
     }
 
+    /// Where the pipes that delimit a table line's cells are: the ones
+    /// `rawTableCells` splits at, so there is one fewer of them than cells.
+    nonisolated static func tableDelimiterIndices(in line: String) -> [String.Index] {
+        let characters = Array(line)
+        let indices = Array(line.indices)
+        let spans = cellContentSpanRanges(in: characters)
+        var delimiters: [String.Index] = []
+        var index = 0
+        var isEscaped = false
+        while index < characters.count {
+            if let span = spans.first(where: { $0.lowerBound == index }) {
+                index = span.upperBound
+                isEscaped = false
+                continue
+            }
+            let character = characters[index]
+            if character == "|", !isEscaped {
+                delimiters.append(indices[index])
+            }
+            isEscaped = character == "\\" && !isEscaped
+            index += 1
+        }
+        return delimiters
+    }
+
     /// How many cells a row encloses, or `nil` when the line is not a row.
     /// Counted on real delimiters, so a pipe inside a code span or an escape
     /// does not inflate it.

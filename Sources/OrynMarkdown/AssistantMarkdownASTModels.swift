@@ -21,6 +21,27 @@ struct AssistantMarkdownDocument: Equatable {
 @_spi(OrynHost) public nonisolated struct AssistantMarkdownTable: Equatable, Sendable {
     public let headers: [[AssistantMarkdownInline]]
     public let rows: [AssistantMarkdownTableRow]
+    /// What each column's divider cell asks for (`:---`, `:---:`, `---:`),
+    /// nil for a plain `---`; empty when no column asks for anything.
+    public let columnAlignments: [AssistantMarkdownTableColumnAlignment?]
+
+    init(
+        headers: [[AssistantMarkdownInline]],
+        rows: [AssistantMarkdownTableRow],
+        columnAlignments: [AssistantMarkdownTableColumnAlignment?] = []
+    ) {
+        self.headers = headers
+        self.rows = rows
+        self.columnAlignments = columnAlignments.contains { $0 != nil }
+            ? columnAlignments
+            : []
+    }
+}
+
+@_spi(OrynHost) public nonisolated enum AssistantMarkdownTableColumnAlignment: Equatable, Sendable {
+    case left
+    case center
+    case right
 }
 
 @_spi(OrynHost) public nonisolated struct AssistantMarkdownTableRow: Equatable, Sendable {

@@ -482,3 +482,19 @@ stream	153	accepted	9503165795b1
 stream	167	accepted	68cba5d37305
 settled	streamEqualsReopen=true
 invariants	tailOutsideItsBlock=0	tableLeftItsModel=0	tableRebuilt=0	rejected=0
+=== table-column-alignment
+final	0	text(content)[[sans-regular@17.0]各档价格如下：]
+final	1	table(-,right,center,-)[[cjk-semibold@17.0]档位 || [cjk-semibold@17.0]单价 || [cjk-semibold@17.0]占比 || [cjk-semibold@17.0]说明 || [cjk-semibold@17.0]基础 => 单价: [sans-regular@17.0]9.90 ; 占比: [sans-regular@17.0]◻︎ ; 说明: [sans-regular@17.0]含 [mono-regular@16.0]a|b[sans-regular@17.0] 两项 || [cjk-semibold@17.0]进阶 => 单价: [sans-semibold@17.0]1,280 ; 占比: [sans-regular@17.0]75% ; 说明: [sans-regular@17.0]按年付费]
+final	2	table[[cjk-semibold@17.0]名称 || [cjk-semibold@17.0]数量 || [cjk-semibold@17.0]合计 => 数量: [sans-regular@17.0]1,289.90]
+final	3	text(content)[[sans-regular@17.0]后文。]
+math	1	inline	swiftmath	6.0x21.0	5f028113fb41
+mathsummary	display=0	displayUnicode=0	inline=1	inlineUnicode=0	embedded=0	embeddedUnicode=0
+stream	17	accepted	6c262a9ddd39
+stream	85	accepted	de1b764f17ed
+stream	102	accepted	b14fa62ea448
+stream	119	accepted	b89a8c949d8e
+stream	136	accepted	18e0450f6ebc
+stream	187	accepted	322d0c1a722b
+stream	188	accepted	9c5f9e77290e
+settled	streamEqualsReopen=true
+invariants	tailOutsideItsBlock=0	tableLeftItsModel=0	tableRebuilt=0	rejected=0

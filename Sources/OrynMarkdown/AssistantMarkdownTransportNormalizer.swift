@@ -138,6 +138,21 @@ enum AssistantMarkdownTransportNormalizer {
         }
     }
 
+    /// One table row with its closed formulas wrapped in the markers the
+    /// parser sees, so that a `|` inside `$|x|$` is not taken for a cell
+    /// delimiter. No `|` is added or removed.
+    nonisolated static func protectingFormulas(inTableRow row: String) -> String {
+        outsideCodeSpans(row) { text in
+            protectDollarInlineMathDelimiters(
+                protectDollarDisplayMathDelimiters(
+                    protectDisplayMathDelimiters(
+                        protectMathDelimiters(text)
+                    )
+                )
+            )
+        }
+    }
+
     /// Runs the formula passes outside inline code spans too. They turned
     /// the `$` and `_` of `` `$\omega_N^k$` `` into formula markers, and a
     /// code span shows its text as it is, markers included: the dollars

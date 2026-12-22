@@ -115,28 +115,38 @@ enum AssistantMarkdownAttributedTextRenderer {
         return result
     }
 
-    nonisolated static func renderTableTitleLine(_ line: [AssistantMarkdownInline]) -> NSAttributedString {
+    nonisolated static func renderTableTitleLine(
+        _ line: [AssistantMarkdownInline],
+        alignment: NSTextAlignment = .natural
+    ) -> NSAttributedString {
         let result = NSMutableAttributedString()
+        let style = paragraphStyle(lineSpacing: AssistantMarkdownStyle.bodyLineSpacing)
+        style.alignment = alignment
         appendInline(
             emphasized(line),
             to: result,
             baseFont: AssistantMarkdownStyle.bodyUIFont,
             baseColor: .label,
             strongFont: AssistantMarkdownStyle.semiboldUIFont(matching: AssistantMarkdownStyle.bodyUIFont),
-            paragraphStyle: paragraphStyle(lineSpacing: AssistantMarkdownStyle.bodyLineSpacing)
+            paragraphStyle: style
         )
         return result
     }
 
-    nonisolated static func renderTableFieldLine(_ line: [AssistantMarkdownInline]) -> NSAttributedString {
+    nonisolated static func renderTableFieldLine(
+        _ line: [AssistantMarkdownInline],
+        alignment: NSTextAlignment = .natural
+    ) -> NSAttributedString {
         let result = NSMutableAttributedString()
+        let style = paragraphStyle(lineSpacing: AssistantMarkdownStyle.bodyLineSpacing)
+        style.alignment = alignment
         appendInline(
             line,
             to: result,
             baseFont: AssistantMarkdownStyle.bodyUIFont,
             baseColor: .label,
             strongFont: AssistantMarkdownStyle.listStrongUIFont,
-            paragraphStyle: paragraphStyle(lineSpacing: AssistantMarkdownStyle.bodyLineSpacing)
+            paragraphStyle: style
         )
         return result
     }

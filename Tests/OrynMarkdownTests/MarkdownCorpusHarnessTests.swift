@@ -60,6 +60,17 @@ struct MarkdownCorpusHarnessTests {
         return description
     }
 
+    nonisolated static func alignmentName(_ text: NSAttributedString) -> String {
+        guard text.length > 0,
+              let style = text.attribute(.paragraphStyle, at: 0, effectiveRange: nil)
+                as? NSParagraphStyle else { return "-" }
+        switch style.alignment {
+        case .right: return "right"
+        case .center: return "center"
+        default: return "-"
+        }
+    }
+
     static func describe(_ block: AssistantStreamingMarkdownRenderBlock) -> String {
         if let code = block.stableCode {
             let language = code.language ?? "-"
@@ -75,7 +86,13 @@ struct MarkdownCorpusHarnessTests {
                     }.joined(separator: " ; ")
             }
             let headers = table.headers.map { Self.runs($0.attributedText) }
-            return "table[" + (headers + rows).joined(separator: " || ") + "]"
+            // Named only when a column has one, so every other table's line
+            // in the baseline reads as it did.
+            let columns = table.headers.map { Self.alignmentName($0.attributedText) }
+            let alignment = columns.contains { $0 != "-" }
+                ? "(\(columns.joined(separator: ",")))"
+                : ""
+            return "table\(alignment)[" + (headers + rows).joined(separator: " || ") + "]"
         }
         if let list = block.stableUnorderedList {
             return "ul[" + list.items.map { item in

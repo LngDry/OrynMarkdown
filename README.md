@@ -67,7 +67,7 @@ enter `https://github.com/LngDry/OrynMarkdown`, or add it to `Package.swift`:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/LngDry/OrynMarkdown.git", from: "0.1.0"),
+    .package(url: "https://github.com/LngDry/OrynMarkdown.git", from: "0.2.0"),
 ],
 targets: [
     .target(name: "YourApp", dependencies: [
@@ -124,6 +124,7 @@ Call it from the main thread, like any SwiftUI view.
 | Code colours | `.environment(\.assistantCodeTheme, .cyberpunk)` (`.xcode`, `.cyberpunk`, `.github`) | `.xcode` |
 | Full-screen code reader | `.environment(\.assistantCodeReader, AssistantCodeReader { language, code in AnyView(…) })` | Code blocks have a copy button only |
 | Code card background | `.environment(\.assistantCodeBlockSurface, AssistantCodeBlockSurface { radius in AnyView(…) })` | A light fill |
+| Draw a fence language yourself | `.environment(\.assistantContentBlocks, […])`, see [Content blocks](#content-blocks) | Drawn as a code block |
 | Fade-in of new words | `UserDefaults` key `MarkdownRevealPreference.defaultsKey`: `"off"` or `"wordByWord"` | `wordByWord` |
 | Know when an update changed the drawing | `onStreamingVisibleUpdate:` (Oryn plays a haptic) | Not called |
 | Know when the first content is drawn | `onVisibleContentReady:` | — |
@@ -134,6 +135,42 @@ OrynMarkdown writes nothing to disk and makes no network requests. Declarations
 marked `@_spi(OrynHost)` are the Oryn app's own hooks and measurements; they
 are not part of the public API and may change at any time.
 
+## Content blocks
+
+A fence whose language you register is drawn by your view instead of as a
+code block -- a chart, a map, a card:
+
+```swift
+extension AssistantContentBlock {
+    static let poll = AssistantContentBlock("poll") { source in
+        Poll(json: source.content)      // nil: cannot be drawn (yet)
+    } content: { poll, source in
+        PollCard(poll: poll)
+    }
+}
+
+AssistantMarkdownDocumentTextView(…)
+    .environment(\.assistantContentBlocks, [.poll])
+```
+
+- **While the fence is being written** your parser is given what has arrived
+  so far on every update. Return a model as soon as there is something to
+  draw, or wait for `source.isComplete`. Until the first model a card with
+  only the language's name holds the place, so JSON never flashes by; after
+  it, an update that does not parse keeps the last model. A parser of more
+  than one statement has to name its result: `{ source -> Poll? in … }`.
+- **When it is complete** only the complete text counts. If it does not
+  parse, the block is an ordinary code block.
+- **The view is one view** from its first model to the end of the answer:
+  its `@State` survives the updates.
+- **It is data.** The renderer never runs what the model wrote, and makes no
+  request for it.
+
+What is already drawn should stay where it is here too: a view that adds
+rows at its end streams well, one that rescales (a chart's axes) is better
+drawn once, when `isComplete` is true. Like the rest of the answer, the view
+is laid out without animation.
+
 ## What it renders
 
 - Paragraphs with **strong**, *emphasis*, ~~strikethrough~~, `inline code`
@@ -141,10 +178,13 @@ are not part of the public API and may change at any time.
 - Headings (levels 4–6 are drawn as level 3)
 - Ordered, unordered and task lists, nested
 - Quotes
-- Tables (GitHub Flavored Markdown)
+- Tables (GitHub Flavored Markdown). `:---:` and `---:` align the columns of
+  a table with three or more; a table of two is drawn as labelled fields,
+  which have no columns to align
 - Fenced code blocks, highlighted for Swift, Python, JavaScript, TypeScript,
   JSON, shell, C, C++, Objective-C, Java, Kotlin, Go, Rust, HTML/XML, CSS,
   SQL, YAML and diffs; other languages are drawn as plain text
+- Fenced blocks your app draws itself (see [Content blocks](#content-blocks))
 - Thematic breaks
 - Math: `$…$` and `\(…\)` inline, `$$…$$` and `\[…\]` on their own lines
 
@@ -153,10 +193,11 @@ are not part of the public API and may change at any time.
 - Images (their alt text is shown)
 - Raw HTML
 - Footnotes
-- Table column alignment
 - Links other than `http`/`https` (shown as text)
 - A list nested in an item with a blank line between them (a loose list) is
   drawn at the top level; without the blank line it is indented as expected
+- A table whose header starts with an empty cell (`| | A | B |`) is shown as
+  its source text
 - A soft line break in the source becomes a space, also between Chinese or
   Japanese characters
 

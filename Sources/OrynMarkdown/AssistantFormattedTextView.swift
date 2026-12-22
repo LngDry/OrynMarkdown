@@ -115,7 +115,13 @@ struct AssistantFormattedTextView: View {
             AssistantMarkdownDividerView()
                 .assistantMarkdownRevealsOnAppear("divider")
         case .code(let language, let code):
-            AssistantCodeBlockView(language: language, code: code)
+            AssistantFencedBlockView(
+                language: language,
+                code: code,
+                // Only this block's last section can still be open.
+                isComplete: settlesDisplayMath
+                    || !AssistantMarkdownCodeFenceScanner.endsInsideFence(content)
+            )
         case .table(let table):
             AssistantTableCardView(table: table)
                 .assistantMarkdownRevealsOnAppear("table")

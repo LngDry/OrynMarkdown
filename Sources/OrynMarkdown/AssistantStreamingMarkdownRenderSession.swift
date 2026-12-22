@@ -1182,6 +1182,10 @@ final class AssistantStreamingMarkdownRenderBlock: ObservableObject, Identifiabl
                 language: language,
                 code: code
             ) == true
+            stableCode?.updateIsClosed(
+                !AssistantMarkdownCodeFenceScanner
+                    .endsInsideFence(prepared.markdown)
+            )
         case .text(let attributedText):
             didChangeVisibleContent = stableText?.update(with: attributedText) == true
                 || didChangeVisibleContent
@@ -1340,7 +1344,9 @@ final class AssistantStreamingMarkdownRenderBlock: ObservableObject, Identifiabl
                 quote: nil,
                 code: AssistantStreamingCodeModel(
                     language: language,
-                    code: code
+                    code: code,
+                    isClosed: !AssistantMarkdownCodeFenceScanner
+                        .endsInsideFence(markdown)
                 ),
                 table: nil,
                 text: nil

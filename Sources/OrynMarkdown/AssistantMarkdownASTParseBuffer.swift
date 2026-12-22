@@ -246,7 +246,12 @@ struct AssistantMarkdownASTParseBuffer {
                 ).map { AssistantMarkdownInlineParser.parse($0) }
             )
         }
-        return AssistantMarkdownTable(headers: headers, rows: rows)
+        return AssistantMarkdownTable(
+            headers: headers,
+            rows: rows,
+            columnAlignments: candidates[1].cells
+                .map(AssistantMarkdownTableLineScanner.columnAlignment)
+        )
     }
 
     /// Keep the structural signal (header plus divider) strict, but tolerate

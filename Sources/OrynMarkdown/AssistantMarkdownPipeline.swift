@@ -1,7 +1,7 @@
 import Foundation
 
 @_spi(OrynHost) public enum AssistantMarkdownPipeline {
-    public nonisolated static let cacheVersion = "markdown-pipeline-v90-cross-kind-list-depth"
+    public nonisolated static let cacheVersion = "markdown-pipeline-v91-table-column-alignment"
 
     /// A fingerprint, not the content itself. `AssistantMarkdownRenderCache`
     /// looks this up on every `body` evaluation of every rendered message, so

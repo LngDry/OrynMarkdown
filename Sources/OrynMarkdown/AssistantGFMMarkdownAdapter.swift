@@ -365,7 +365,18 @@ enum AssistantGFMMarkdownAdapter {
             return .init(cells: cells)
         }
 
-        return .init(headers: headers, rows: rows)
+        return .init(
+            headers: headers,
+            rows: rows,
+            columnAlignments: table.columnAlignments.map { alignment in
+                switch alignment {
+                case .left: .left
+                case .center: .center
+                case .right: .right
+                case nil: nil
+                }
+            }
+        )
     }
 
     nonisolated private static func orderedItems(

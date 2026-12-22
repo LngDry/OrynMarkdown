@@ -442,5 +442,25 @@ enum MarkdownCorpusFixture {
               $$x^2 + bx$$
             """
         ),
+        MarkdownCorpusAnswer(
+            // 2026-12-22: the divider's colons were dropped, so numbers in
+            // a comparison table lined up on the left. Two columns have no
+            // columns to align.
+            name: "table-column-alignment",
+            markdown: """
+            各档价格如下：
+
+            | 档位 | 单价 | 占比 | 说明 |
+            | :--- | ---: | :---: | --- |
+            | 基础 | 9.90 | $\\frac{1}{4}$ | 含 `a|b` 两项 |
+            | 进阶 | **1,280** | 75% | 按年付费 |
+
+            | 名称 | 数量 |
+            | :---: | ---: |
+            | 合计 | 1,289.90 |
+
+            后文。
+            """
+        ),
     ]
 }

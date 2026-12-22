@@ -247,7 +247,8 @@ nonisolated final class AssistantStreamingMarkdownRenderLedger {
             case .table:
                 visibleMarkdown = visibleTableMarkdown(
                     segment.markdown,
-                    isFinal: isFinal
+                    isFinal: isFinal,
+                    isBeingWritten: isActive && !segment.isSealed
                 )
             }
 
@@ -807,7 +808,11 @@ nonisolated final class AssistantStreamingMarkdownRenderLedger {
         guard !isFinal else { return trimmed }
 
         if isTableCandidate(trimmed) {
-            return visibleTableMarkdown(trimmed, isFinal: isFinal)
+            return visibleTableMarkdown(
+                trimmed,
+                isFinal: isFinal,
+                isBeingWritten: true
+            )
         }
 
         if isCodeFenceWithoutVisibleBody(trimmed) {
@@ -951,18 +956,109 @@ nonisolated final class AssistantStreamingMarkdownRenderLedger {
     /// first cell byte arrived. Like a body-less `1.`, only that row waits.
     private func visibleTableMarkdown(
         _ markdown: String,
-        isFinal: Bool
+        isFinal: Bool,
+        isBeingWritten: Bool
     ) -> String? {
         let trimmed = markdown.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !isFinal else { return trimmed }
         var lines = trimmed.components(separatedBy: .newlines)
-        if lines.count > 1, let last = lines.last, isTableRowWithoutCell(last) {
+        if isBeingWritten {
+            holdUnfinishedAlignedCell(in: &lines)
+        }
+        if lines.count > 1, let last = lines.last,
+           isTableRowWithoutCell(last)
+            || (isBeingWritten && lines.count > 2 && isOnlyACellWithInnerPipes(last)) {
             lines.removeLast()
         }
         let table = lines.joined(separator: "\n")
         return AssistantStreamingMarkdownTailClassifier.hasCompleteTableSyntax(in: table)
             ? table
             : nil
+    }
+
+    /// A cell of a right-aligned or centred column waits until it is written.
+    /// Drawn as it arrives, every character would push the ones before it to
+    /// the left; whole, it appears where it stays. Other columns grow at
+    /// their end as before, and a finished row or table never waits.
+    private func holdUnfinishedAlignedCell(in lines: inout [String]) {
+        guard lines.count > 2, let row = lines.last,
+              let divider = AssistantMarkdownTableLineScanner
+                .dividerAlignments(in: lines[1]),
+              AssistantMarkdownTableRenderModel
+                .usesComparisonLayout(columnCount: divider.count),
+              divider.contains(where: { $0 == .center || $0 == .right }) else {
+            return
+        }
+        var cellStart = row.startIndex
+        var column = -1
+        for end in cellDelimiters(in: row) + [row.endIndex] {
+            defer {
+                if end < row.endIndex { cellStart = row.index(after: end) }
+            }
+            // The table normalizer drops a row's leading empty cells, the
+            // one before an outer pipe included; the first cell with text is
+            // the first column.
+            if column < 0, end < row.endIndex,
+               row[cellStart..<end].allSatisfy(\.isWhitespace) {
+                continue
+            }
+            column += 1
+            guard divider.indices.contains(column),
+                  divider[column] == .center || divider[column] == .right else {
+                continue
+            }
+            // A pipe after an odd backtick may turn out to be inside a code
+            // span, and the cell not to have ended there.
+            let backticks = row[cellStart..<end].reduce(into: 0) { count, character in
+                if character == "`" { count += 1 }
+            }
+            guard end == row.endIndex || !backticks.isMultiple(of: 2) else { continue }
+            let held = String(row[..<cellStart])
+            if held.trimmingCharacters(in: .whitespaces).isEmpty {
+                lines.removeLast()
+            } else {
+                lines[lines.count - 1] = held.trimmingCharacters(in: .whitespaces)
+            }
+            return
+        }
+    }
+
+    /// The pipes of `row` that end a cell once the parser has its formulas:
+    /// those of `$|x|$` do not, and the ledger's source still has them raw.
+    private func cellDelimiters(in row: String) -> [String.Index] {
+        let parsed = AssistantMarkdownTransportNormalizer
+            .protectingFormulas(inTableRow: row)
+        let pipes = row.indices.filter { row[$0] == "|" }
+        let parsedPipes = parsed.indices.filter { parsed[$0] == "|" }
+        guard pipes.count == parsedPipes.count else {
+            return AssistantMarkdownLexicalScanner.tableDelimiterIndices(in: row)
+        }
+        let delimiters = Set(
+            AssistantMarkdownLexicalScanner.tableDelimiterIndices(in: parsed)
+        )
+        return zip(pipes, parsedPipes).filter { delimiters.contains($1) }.map(\.0)
+    }
+
+    /// `| $|x|$ |`: a row that so far is one cell with pipes of its own, in a
+    /// formula or a code span. The table normalizer escapes those once a
+    /// second cell makes the line a table row for sure; until then cmark
+    /// cuts the row at them, and the pieces were withdrawn a cell later.
+    private func isOnlyACellWithInnerPipes(_ row: String) -> Bool {
+        let delimiters = cellDelimiters(in: row)
+        var isEscaped = false
+        var pipeCount = 0
+        for character in row {
+            if character == "|", !isEscaped { pipeCount += 1 }
+            isEscaped = character == "\\" && !isEscaped
+        }
+        guard pipeCount > delimiters.count else { return false }
+        var cellStart = row.startIndex
+        var cellCount = 0
+        for end in delimiters + [row.endIndex] {
+            if !row[cellStart..<end].allSatisfy(\.isWhitespace) { cellCount += 1 }
+            if end < row.endIndex { cellStart = row.index(after: end) }
+        }
+        return cellCount < 2
     }
 
     /// `|`, `| `, `` | ` ``, `| **`: a row whose first cell has no text yet.

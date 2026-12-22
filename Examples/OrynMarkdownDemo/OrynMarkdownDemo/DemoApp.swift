@@ -10,6 +10,43 @@ struct DemoApp: App {
     }
 }
 
+/// A `bars` fence: one `name, number` per line, drawn as a row each. Rows
+/// are only added at the end and the scale is fixed (0 to 100), so nothing
+/// already on screen moves while the block is written.
+struct Bars {
+    var rows: [(name: String, value: Double)]
+
+    /// nil until the first whole line; nil too for lines that are not rows.
+    init?(_ source: AssistantContentBlockSource) {
+        var lines = source.content.split(separator: "\n", omittingEmptySubsequences: false)
+        if !source.isComplete { lines.removeLast() }
+        rows = []
+        for line in lines {
+            let parts = line.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }
+            guard parts.count == 2, let value = Double(parts[1]), (0...100).contains(value) else {
+                return nil
+            }
+            rows.append((parts[0], value))
+        }
+        if rows.isEmpty { return nil }
+    }
+}
+
+extension AssistantContentBlock {
+    static let bars = AssistantContentBlock("bars", parse: Bars.init) { bars, _ in
+        VStack(spacing: 10) {
+            ForEach(bars.rows.indices, id: \.self) { index in
+                LabeledContent(bars.rows[index].name) {
+                    ProgressView(value: bars.rows[index].value, total: 100)
+                        .frame(width: 160)
+                }
+            }
+        }
+        .padding(16)
+        .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 20))
+    }
+}
+
 /// How the demo starts. `-sample <name>` picks a document and `-stream`
 /// starts streaming it at launch, so the demo can be run and captured
 /// without touching the screen.
@@ -74,6 +111,7 @@ struct DemoView: View {
             }
         }
         .environment(\.assistantCodeTheme, theme)
+        .environment(\.assistantContentBlocks, [.bars])
         .onAppear(perform: restart)
         .onChange(of: sample) { restart() }
         .onChange(of: mode) { restart() }
