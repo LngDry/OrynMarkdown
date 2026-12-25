@@ -312,17 +312,16 @@ final class AssistantCodeSyntaxStream {
     }
 }
 
-/// Which colours a code block draws in (user, 12-11): Xcode's default
-/// themes, following the appearance, or Cyberpunk, an Xcode port of the
-/// "1984 - Cyberpunk" theme by juanmnl (https://github.com/juanmnl/vs-1984,
-/// MIT; see THIRD_PARTY_NOTICES.md), which is dark only and brings its
-/// own navy card in either appearance. The names say which look a theme
-/// approximates; none is affiliated with Apple or GitHub. GitHub (Light / Dark Dimmed), added
-/// the same day, follows the appearance on the block's glass. (Catppuccin
-/// and Rosé Pine were tried on the phone that day and dropped.)
+/// Which colours a code block draws in. The names say which look a theme
+/// approximates; none is affiliated with Apple or GitHub.
 nonisolated public enum AssistantCodeTheme: String, CaseIterable, Sendable {
+    /// Xcode's default themes, light or dark with the appearance.
     case xcode
+    /// The "1984 - Cyberpunk" theme by juanmnl
+    /// (https://github.com/juanmnl/vs-1984, MIT; see THIRD_PARTY_NOTICES.md).
+    /// It is dark only and brings its own navy card in either appearance.
     case cyberpunk
+    /// GitHub Light or Dark Dimmed, with the appearance.
     case github
 
     /// The card's own fill, where the theme has one; nil keeps the

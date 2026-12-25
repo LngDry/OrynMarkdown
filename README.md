@@ -67,7 +67,7 @@ enter `https://github.com/LngDry/OrynMarkdown`, or add it to `Package.swift`:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/LngDry/OrynMarkdown.git", from: "0.2.1"),
+    .package(url: "https://github.com/LngDry/OrynMarkdown.git", from: "0.3.0"),
 ],
 targets: [
     .target(name: "YourApp", dependencies: [
@@ -170,6 +170,31 @@ What is already drawn should stay where it is here too: a view that adds
 rows at its end streams well, one that rescales (a chart's axes) is better
 drawn once, when `isComplete` is true. Like the rest of the answer, the view
 is laid out without animation.
+
+## Copying
+
+What the reader can copy, without anything to set up:
+
+- **Selected text**, one paragraph, list item or cell at a time. Formulas in
+  it are written as LaTeX, `$…$`.
+- **A display formula**: a long press on it offers its LaTeX.
+- **A table**: the edit menu of text selected in any of its cells offers the
+  whole table as CSV.
+- **A code block**: its copy button.
+
+For a "copy answer" button of your own, the Markdown source is the text you
+passed in. The same without the marks, for a message or a note:
+
+```swift
+UIPasteboard.general.string = AssistantMarkdownPlainText.string(from: answer)
+```
+
+Lists keep their markers and depth, table cells are separated by tabs, and a
+web link is followed by its address. A formula that fits in one line of Unicode
+is written that way (`x²`, `∂L/∂x`, `(a+b)/c`); any other keeps its LaTeX.
+
+Copied LaTeX is what the model wrote, except that spacing commands such as
+`\,` are plain spaces.
 
 ## What it renders
 

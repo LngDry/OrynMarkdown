@@ -127,7 +127,7 @@ enum AssistantMarkdownTransportNormalizer {
                 repairsUndelimitedInlineMath: repairsUndelimitedInlineMath
             )
         ) { prose in
-            outsideCodeSpans(prose) { text in
+            outsideCodeSpansAndAddresses(prose) { text in
                 escapingLoneTildes(
                     protectMarkdownSyntaxInsideMathMarkers(
                         protectDollarInlineMathDelimiters(
@@ -147,7 +147,7 @@ enum AssistantMarkdownTransportNormalizer {
     /// parser sees, so that a `|` inside `$|x|$` is not taken for a cell
     /// delimiter. No `|` is added or removed.
     nonisolated static func protectingFormulas(inTableRow row: String) -> String {
-        outsideCodeSpans(row) { text in
+        outsideCodeSpansAndAddresses(row) { text in
             protectDollarInlineMathDelimiters(
                 protectDollarDisplayMathDelimiters(
                     protectDisplayMathDelimiters(
@@ -155,6 +155,50 @@ enum AssistantMarkdownTransportNormalizer {
                     )
                 )
             )
+        }
+    }
+
+    /// Runs the formula passes outside addresses with a scheme as well as
+    /// code spans: `$filter=a&$select=b` in a query and the escaped
+    /// parentheses of `Swift_\(programming_language\)` are no formulas,
+    /// whether the address is written out or behind a link's title.
+    nonisolated private static func outsideCodeSpansAndAddresses(
+        _ prose: String,
+        _ transform: (String) -> String
+    ) -> String {
+        outsideCodeSpans(prose) { text in
+            let addresses = AssistantMarkdownAddressShield.ranges(in: text, withSchemeOnly: true)
+            guard !addresses.isEmpty,
+                  !text.unicodeScalars.contains(where: { addressPlaceholder.contains($0) }) else {
+                return transform(text)
+            }
+            var masked = ""
+            var cursor = text.startIndex
+            for (index, address) in addresses.enumerated() {
+                masked += text[cursor..<address.lowerBound]
+                masked += "\(addressPlaceholder.lowerBound)\(index)\(addressPlaceholder.upperBound)"
+                cursor = address.upperBound
+            }
+            masked += text[cursor...]
+            // By scalar: a mark that follows an address (`https://a.com/1️⃣`)
+            // combines with the end of its placeholder.
+            var result = String.UnicodeScalarView()
+            var number: Int?
+            for scalar in transform(masked).unicodeScalars {
+                if scalar == addressPlaceholder.lowerBound {
+                    number = 0
+                } else if let index = number {
+                    if scalar == addressPlaceholder.upperBound {
+                        result.append(contentsOf: text.unicodeScalars[addresses[index]])
+                        number = nil
+                    } else {
+                        number = index * 10 + Int(scalar.value - 0x30)
+                    }
+                } else {
+                    result.append(scalar)
+                }
+            }
+            return String(result)
         }
     }
 
@@ -204,7 +248,9 @@ enum AssistantMarkdownTransportNormalizer {
     /// single tildes, so `4~6核；…32~64核` lost both and struck through
     /// everything between them (2026-10-09 library scan). Escaped, cmark
     /// paints the `~`. Formulas (`a~b` is a TeX space) and runs of two or
-    /// more are left alone.
+    /// more are left alone. Addresses with a scheme do not come here: the `\`
+    /// would show in `<https://a.com/~b>`, and
+    /// `AssistantMarkdownAddressShield` keeps their tildes.
     nonisolated private static func escapingLoneTildes(_ content: String) -> String {
         guard content.contains("~") else { return content }
         var result = ""
@@ -233,6 +279,9 @@ enum AssistantMarkdownTransportNormalizer {
     nonisolated private static func codeSpanPlaceholder(_ index: Int) -> String {
         "\u{E000}\(index)\u{E001}"
     }
+
+    /// What opens and closes the number of an address that is set aside.
+    nonisolated private static let addressPlaceholder: ClosedRange<Unicode.Scalar> = "\u{E002}"..."\u{E003}"
 
     /// `` `$\omega_N^k$` `` as `$\omega_N^k$`: a code span whose content,
     /// after CommonMark's one stripped space on each side, is one complete

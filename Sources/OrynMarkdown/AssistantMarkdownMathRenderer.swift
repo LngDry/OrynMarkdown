@@ -582,6 +582,15 @@ import UIKit
         return isGreek || isMathAlphanumeric
     }
 
+    /// The Unicode of exactly this command, unlike `resolveCommand`.
+    nonisolated static func symbol(ofCommand command: String) -> String? {
+        latexCommandMap[command]
+    }
+
+    nonisolated static func blackboard(_ letter: String) -> String? {
+        letter.first.flatMap { blackboardMap[$0] }
+    }
+
     /// Match the longest known command prefix in `rawCommand`, emit its
     /// Unicode, and return any leftover suffix as part of the caller's result.
     private nonisolated static func resolveCommand(_ rawCommand: String) -> String? {
@@ -658,12 +667,8 @@ import UIKit
         let denominator = renderUnicode(from: denominatorGroup.content)
         let endIdx = denominatorGroup.endIndex
 
-        if denominator == "2", numerator.count <= 2 {
-            // Simple fractions with denominator 2.
-            let halves: [String: String] = ["1": "½", "3": "¾"]
-            if let unicode = halves[numerator] {
-                return FractionResult(text: unicode, endIndex: endIdx)
-            }
+        if numerator == "1", denominator == "2" {
+            return FractionResult(text: "½", endIndex: endIdx)
         }
         let visibleDenominator = denominator.count > 1 ? "(\(denominator))" : denominator
         return FractionResult(text: "\(numerator)⁄\(visibleDenominator)", endIndex: endIdx)
@@ -1021,7 +1026,7 @@ import UIKit
 
     // MARK: - Subscript / superscript character maps
 
-    private nonisolated static let subscriptMap: [Character: Character] = [
+    nonisolated static let subscriptMap: [Character: Character] = [
         "0": "₀", "1": "₁", "2": "₂", "3": "₃", "4": "₄",
         "5": "₅", "6": "₆", "7": "₇", "8": "₈", "9": "₉",
         "a": "ₐ", "e": "ₑ", "h": "ₕ", "i": "ᵢ", "j": "ⱼ",
@@ -1033,7 +1038,7 @@ import UIKit
         "₁": "₁", "₂": "₂", "₃": "₃",
     ]
 
-    private nonisolated static let superscriptMap: [Character: Character] = [
+    nonisolated static let superscriptMap: [Character: Character] = [
         "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴",
         "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹",
         "a": "ᵃ", "b": "ᵇ", "c": "ᶜ", "d": "ᵈ", "e": "ᵉ",

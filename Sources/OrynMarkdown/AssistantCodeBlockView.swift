@@ -267,9 +267,9 @@ struct AssistantCodeBlockView: View {
 }
 
 /// The full-screen reader a code block's expand button opens, given the
-/// block's language and code. The host provides it, since a reader is page
-/// chrome (Oryn: `AssistantCodeReaderView`, set where an answer's document
-/// view is built). Without one the block shows only its copy button.
+/// block's language and code. The app provides it, through the
+/// `assistantCodeReader` environment value. Without one the block shows only
+/// its copy button.
 public struct AssistantCodeReader {
     public let makeView: @MainActor (_ language: String?, _ code: String) -> AnyView
 
@@ -281,9 +281,10 @@ public struct AssistantCodeReader {
 }
 
 /// What a code block's card is drawn with, behind its header and code. The
-/// host provides it (Oryn, 12-09: the chat bubbles' glass); without one the
-/// card is the table cards' fill (`AssistantCodeBlockView.background(for:)`).
-/// Only the backing changes: the block's layout and text do not.
+/// app provides it, through the `assistantCodeBlockSurface` environment value,
+/// for example to match its chat bubbles; without one the card has the same
+/// fill as the table cards. Only the backing changes: the block's layout and
+/// text do not.
 public struct AssistantCodeBlockSurface {
     public let makeBackground: @MainActor (_ cornerRadius: CGFloat) -> AnyView
 

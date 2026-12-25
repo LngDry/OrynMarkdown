@@ -18,6 +18,15 @@ enum AssistantGFMMarkdownAdapter {
     }
 
     nonisolated static func adapt(_ source: String) -> AssistantGFMMarkdownAdaptation {
+        let shielded = AssistantMarkdownAddressShield.apply(source)
+        return AssistantMarkdownAddressShield.$isInUse.withValue(shielded != source) {
+            adaptShielded(shielded)
+        }
+    }
+
+    nonisolated private static func adaptShielded(
+        _ source: String
+    ) -> AssistantGFMMarkdownAdaptation {
         let shimmed = AssistantCJKStrongFlankingShim.apply(source)
         // `restoringTransportBreaks` removes the sentinels again, and only
         // when this parse inserted them: a real U+1805 in Mongolian text
@@ -233,13 +242,13 @@ enum AssistantGFMMarkdownAdapter {
             return [.strikethroughChildren(children)]
         case let inlineCode as Markdown.InlineCode:
             return [.inlineCode(AssistantMarkdownInlineParser.restoringLineBreaks(
-                in: inlineCode.code,
+                in: AssistantMarkdownAddressShield.restore(inlineCode.code),
                 with: " "
             ))]
         case let link as Markdown.Link:
             let children = inlines(from: link)
             let text = AssistantMarkdownInlineParser.renderText(children)
-            guard let destination = link.destination,
+            guard let destination = link.destination.map(AssistantMarkdownAddressShield.restore),
                   let scheme = URL(string: destination)?.scheme?.lowercased(),
                   scheme == "http" || scheme == "https" else {
                 return [.text(text)]
@@ -264,7 +273,7 @@ enum AssistantGFMMarkdownAdapter {
         case let text as Markdown.Text:
             return restoringTransportBreaks(in: text.string)
         case let inlineCode as Markdown.InlineCode:
-            return inlineCode.code
+            return AssistantMarkdownAddressShield.restore(inlineCode.code)
         case is Markdown.SoftBreak, is Markdown.LineBreak:
             return "\n"
         default:
@@ -612,14 +621,16 @@ enum AssistantGFMMarkdownAdapter {
     }
 
     nonisolated private static func restoringTransportBreaks(in text: String) -> String {
-        AssistantCJKStrongFlankingShim.removingInsertedSentinels(from: text).replacingOccurrences(
+        AssistantCJKStrongFlankingShim.removingInsertedSentinels(
+            from: AssistantMarkdownAddressShield.restore(text)
+        ).replacingOccurrences(
             of: AssistantMarkdownTransportNormalizer.hardLineBreakMarker,
             with: "\n"
         )
     }
 
     nonisolated private static func normalizedLanguage(_ language: String?) -> String? {
-        guard let language else { return nil }
+        guard let language = language.map(AssistantMarkdownAddressShield.restore) else { return nil }
         let identifier = language
             .split(whereSeparator: { $0.isWhitespace })
             .first

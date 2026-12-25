@@ -133,6 +133,8 @@ nonisolated struct AssistantMarkdownTableRenderModel {
     let rows: [AssistantMarkdownTableRenderRow]
     /// Only the comparison layout has columns; empty otherwise.
     let columns: AssistantComparisonTableColumns
+    /// What the table was drawn from, for copying it.
+    let source: AssistantMarkdownSettledTable
 
     var usesComparisonLayout: Bool {
         Self.usesComparisonLayout(columnCount: headers.count)
@@ -461,7 +463,8 @@ enum AssistantMarkdownRenderSectionBuilder {
                     headers: headers,
                     alignments: headers.indices.map(textAlignment(ofColumn:))
                 )
-                : AssistantComparisonTableColumns(columns: [])
+                : AssistantComparisonTableColumns(columns: []),
+            source: AssistantMarkdownSettledTable(table)
         )
     }
 }

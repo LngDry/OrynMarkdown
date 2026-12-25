@@ -228,9 +228,11 @@ enum AssistantGFMMarkdownFallback {
     }
 
     /// cmark-gfm smart punctuation may turn `--flag` into an en dash. Preserve
-    /// command-line arguments exactly through the legacy path.
+    /// command-line arguments exactly through the legacy path. An address
+    /// (`https://a.com/x--y`) is read right by the GFM route.
     nonisolated private static func hasBareDoubleHyphenCommand(_ source: String) -> Bool {
-        source.range(of: #"(?<!-)--[A-Za-z]"#, options: .regularExpression) != nil
+        guard source.contains("--") else { return false }
+        return AssistantMarkdownAddressShield.apply(source).range(of: #"(?<!-)--[A-Za-z]"#, options: .regularExpression) != nil
     }
 
     /// Chat models often close a quote block by simply returning to an

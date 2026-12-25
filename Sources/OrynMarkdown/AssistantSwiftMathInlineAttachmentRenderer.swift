@@ -37,12 +37,19 @@ nonisolated enum AssistantSwiftMathInlineAttachmentRenderer {
         let baselineFromBottom: CGFloat
         private let pixelScale: CGFloat
         private let renderIdentity: String
+        /// What a copied selection says in the formula's place: its LaTeX
+        /// with delimiters. Not part of the identity below: a mounted
+        /// attachment is kept for a revision drawn the same, and what is
+        /// drawn the same is the same formula.
+        let source: String
 
         init(
             image: UIImage,
             baselineFromBottom: CGFloat,
-            renderIdentity: String
+            renderIdentity: String,
+            source: String
         ) {
+            self.source = source
             self.naturalSize = image.size
             self.baselineFromBottom = baselineFromBottom
             self.pixelScale = max(1, image.scale)
@@ -136,12 +143,53 @@ nonisolated enum AssistantSwiftMathInlineAttachmentRenderer {
         return max(1, pixelWidth * pixelHeight * 4)
     }
 
+    /// The text a copy of `selection` holds: its formulas written as LaTeX,
+    /// `$…$` or `$$…$$`. An attachment copied as it is becomes U+FFFC, which
+    /// other apps show as an empty box or not at all. Nil when the selection
+    /// has no formula.
+    nonisolated static func writingFormulas(
+        in selection: NSAttributedString
+    ) -> NSAttributedString? {
+        var formulas: [(range: NSRange, source: String)] = []
+        selection.enumerateAttribute(
+            .attachment,
+            in: NSRange(location: 0, length: selection.length)
+        ) { value, range, _ in
+            guard let formula = value as? InlineMathAttachment else { return }
+            // Equal neighbours are reported as one range.
+            for offset in 0..<range.length {
+                formulas.append((
+                    NSRange(location: range.location + offset, length: 1),
+                    formula.source
+                ))
+            }
+        }
+        guard !formulas.isEmpty else { return nil }
+
+        let result = NSMutableAttributedString(attributedString: selection)
+        for formula in formulas.reversed() {
+            var attributes = result.attributes(at: formula.range.location, effectiveRange: nil)
+            attributes.removeValue(forKey: .attachment)
+            attributes.removeValue(forKey: .assistantMathAlternativeText)
+            result.replaceCharacters(
+                in: formula.range,
+                with: NSAttributedString(string: formula.source, attributes: attributes)
+            )
+        }
+        return result
+    }
+
+    /// - Parameter isDisplay: the formula was written as a display formula
+    ///   inside a line of text (a quote); it is typeset in display style.
     nonisolated static func renderAttributed(
         latex: String,
+        isDisplay: Bool = false,
         baseFont: UIFont,
         color: UIColor,
         paragraphStyle: NSParagraphStyle
     ) -> NSAttributedString? {
+        let source = AssistantMarkdownFormulaText.source(latex, isDisplay: isDisplay)
+        let latex = isDisplay ? #"\displaystyle "# + latex : latex
         let normalized = AssistantSwiftMathSourceNormalizer.normalize(latex)
         guard !normalized.isEmpty else { return nil }
 
@@ -159,7 +207,8 @@ nonisolated enum AssistantSwiftMathInlineAttachmentRenderer {
             renderIdentity: attachmentRenderIdentity(
                 normalized: normalized,
                 pointSize: max(10, baseFont.pointSize)
-            )
+            ),
+            source: source
         )
         let result = NSMutableAttributedString(attachment: attachment)
         result.addAttributes(

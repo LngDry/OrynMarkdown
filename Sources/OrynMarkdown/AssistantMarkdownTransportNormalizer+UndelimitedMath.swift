@@ -58,7 +58,8 @@ extension AssistantMarkdownTransportNormalizer {
         let endsAtPhysicalTail: Bool
     }
 
-    /// Existing Markdown code and complete math spans already have an owner.
+    /// Existing Markdown code, addresses and complete math spans already have
+    /// an owner.
     /// Protect those exact ranges and classify only the bytes between them.
     /// This is intentionally range based instead of skipping an entire line:
     /// providers frequently emit one valid inline formula followed by another
@@ -90,8 +91,8 @@ extension AssistantMarkdownTransportNormalizer {
         return result
     }
 
-    /// Returns only ranges that are not owned by inline code or an existing
-    /// math delimiter. The ranges refer to `line` and retain every ordinary
+    /// Returns only ranges that are not owned by inline code, a web address or
+    /// an existing math delimiter. The ranges refer to `line` and retain every ordinary
     /// prose byte exactly as received.
     nonisolated private static func unprotectedInlineRanges(
         in line: String
@@ -99,12 +100,16 @@ extension AssistantMarkdownTransportNormalizer {
         var result: [Range<String.Index>] = []
         var unprotectedStart = line.startIndex
         var index = line.startIndex
+        var addresses = AssistantMarkdownAddressShield.ranges(in: line)[...]
 
         while index < line.endIndex {
-            guard let protected = protectedInlineRange(
-                in: line,
-                startingAt: index
-            ) else {
+            while let address = addresses.first, address.lowerBound < index {
+                addresses.removeFirst()
+            }
+            guard let protected = addresses.first?.lowerBound == index
+                ? addresses.first
+                : protectedInlineRange(in: line, startingAt: index)
+            else {
                 index = line.index(after: index)
                 continue
             }

@@ -4,6 +4,26 @@ All notable changes to OrynMarkdown are listed here. Versions follow
 [Semantic Versioning](https://semver.org); before 1.0 a minor version may
 change the public API.
 
+## 0.3.0
+
+- Added: `AssistantMarkdownPlainText.string(from:)`, an answer as text
+  without markup, for a copy that is read as it is.
+- Added: a long press on a display formula offers to copy its LaTeX. With
+  VoiceOver it is an action of the formula.
+- Added: the edit menu of text selected in a table offers to copy the whole
+  table as CSV.
+- Changed: copying selected text writes the formulas in it as LaTeX
+  (`$E=mc^2$`). They used to be missing from the copy.
+- Fixed: a web address written out in the text was read as prose, so the one
+  shown, copied and opened could be another: `v1...v2` got an ellipsis,
+  `a--b` a dash, `Ohm's_law` ended at the quote, `__init__` lost its
+  underscores, and `watch?v=a_b` and `?$filter=a&$select=b` were read as
+  formulas, also in `[title](address)`.
+- Fixed: a bare link in parentheses took in the `)` and the Chinese text
+  right after it.
+- Fixed: the readable form of `\frac{3}{2}`, used where a formula cannot be
+  typeset and by VoiceOver, was `¾`.
+
 ## 0.2.1
 
 - Fixed: a list nested in an item after a blank line (a loose list) was drawn

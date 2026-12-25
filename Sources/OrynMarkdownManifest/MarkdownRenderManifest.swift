@@ -51,9 +51,10 @@ public struct MarkdownRenderCommit: Codable, Hashable, Sendable {
     }
 }
 
-/// Versioned replay plan stored inside the existing response-metadata blob.
-/// It widens no SwiftData model and lets history restore the exact committed
-/// block boundaries instead of re-segmenting the full provider response.
+/// The block boundaries an answer was drawn with, to save next to its text.
+/// With it, a reopened answer is restored with exactly those boundaries
+/// instead of being split into blocks again. It counts only for the same text
+/// and renderer version (`isCompatible(with:rendererVersion:)`).
 public struct MarkdownRenderManifest: Codable, Hashable, Sendable {
     public static let currentVersion = 1
 

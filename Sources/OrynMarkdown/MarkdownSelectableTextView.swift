@@ -55,6 +55,8 @@ nonisolated enum AssistantMarkdownTextUpdatePolicy: Equatable, Sendable {
     private var measuredContentSizeCategory: UIContentSizeCategory?
     private var heightStabilizer = AssistantMarkdownTextHeightStabilizer()
     private(set) var isSelectionInteractionActive = false
+    /// The table the text is a cell of; nil outside one.
+    weak var tableCopySource: (any AssistantMarkdownTableCopySource)?
     /// Set while this view belongs to a streaming answer and new text fades
     /// in (`AssistantMarkdownReveal`).
     private var revealScope: AssistantMarkdownRevealScope?
@@ -397,6 +399,17 @@ nonisolated enum AssistantMarkdownTextUpdatePolicy: Equatable, Sendable {
         }
     }
 
+    public func textView(
+        _ textView: UITextView,
+        editMenuForTextIn range: NSRange,
+        suggestedActions: [UIMenuElement]
+    ) -> UIMenu? {
+        // Nil shows the system's own menu.
+        tableCopySource.map {
+            AssistantMarkdownCopyMenu.menu(for: $0, suggestedActions: suggestedActions)
+        }
+    }
+
     public func textViewDidBeginEditing(_ textView: UITextView) {
         isSelectionInteractionActive = true
     }
@@ -436,6 +449,8 @@ nonisolated enum AssistantMarkdownTextUpdatePolicy: Equatable, Sendable {
     private var revealScope
     @Environment(\.assistantMarkdownRevealContainerStart)
     private var revealContainerStart
+    @Environment(\.assistantMarkdownTableCopySource)
+    private var tableCopySource
 #if DEBUG
     @Environment(\.freezeProbeLabel) private var probeLabel
 #endif
@@ -475,6 +490,7 @@ nonisolated enum AssistantMarkdownTextUpdatePolicy: Equatable, Sendable {
         )
         textView.delegate = context.coordinator
         context.coordinator.observe(textView)
+        context.coordinator.tableCopySource = tableCopySource
         context.coordinator.attachInteractionStore(
             interactionStore,
             to: textView
@@ -507,6 +523,7 @@ nonisolated enum AssistantMarkdownTextUpdatePolicy: Equatable, Sendable {
             textView.delegate = context.coordinator
         }
         context.coordinator.observe(textView)
+        context.coordinator.tableCopySource = tableCopySource
         context.coordinator.attachInteractionStore(
             interactionStore,
             to: textView

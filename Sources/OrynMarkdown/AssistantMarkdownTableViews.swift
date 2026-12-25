@@ -9,17 +9,20 @@ struct AssistantTableCardView: View {
     let table: AssistantMarkdownTableRenderModel
 
     var body: some View {
-        if table.usesComparisonLayout {
-            AssistantComparisonTableView(table: table)
-        } else {
-            VStack(alignment: .leading, spacing: 0) {
-                ForEach(Array(table.rows.enumerated()), id: \.offset) { _, row in
-                    AssistantTableRowCard(row: row)
+        Group {
+            if table.usesComparisonLayout {
+                AssistantComparisonTableView(table: table)
+            } else {
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(Array(table.rows.enumerated()), id: \.offset) { _, row in
+                        AssistantTableRowCard(row: row)
+                    }
                 }
+                .padding(.vertical, AssistantMarkdownStyle.tableGlassEdgeVerticalPadding)
+                .assistantTableGlassCard()
             }
-            .padding(.vertical, AssistantMarkdownStyle.tableGlassEdgeVerticalPadding)
-            .assistantTableGlassCard()
         }
+        .environment(\.assistantMarkdownTableCopySource, table.source)
     }
 }
 
@@ -40,6 +43,7 @@ struct AssistantStreamingTableCardView: View {
                 .assistantTableGlassCard()
             }
         }
+        .environment(\.assistantMarkdownTableCopySource, model)
         .transaction { transaction in
             transaction.animation = nil
             transaction.disablesAnimations = true

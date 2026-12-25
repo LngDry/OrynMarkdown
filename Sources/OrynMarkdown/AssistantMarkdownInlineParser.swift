@@ -639,21 +639,22 @@ enum AssistantMarkdownInlineParser {
         }
 
         var endIndex = index
+        var openParentheses = 0
         while endIndex < text.endIndex,
               !text[endIndex].isWhitespace,
-              !bareLinkTerminators.contains(text[endIndex]) {
+              !bareLinkTerminators.contains(text[endIndex]),
+              !isProse(in: text, at: endIndex, ofLinkFrom: index) {
+            // A closing parenthesis belongs to the link when it closes one
+            // the link opened, as in a Wikipedia title.
+            if text[endIndex] == "(" { openParentheses += 1 }
+            if text[endIndex] == ")" { openParentheses -= 1 }
+            if openParentheses < 0 { break }
             endIndex = text.index(after: endIndex)
         }
 
         var linkText = String(text[index..<endIndex])
         var trailingText = ""
-        while let last = linkText.last, ".,);:".contains(last) {
-            // A closing parenthesis belongs to the link when it closes one
-            // the link opened, as in a Wikipedia title.
-            if last == ")",
-               linkText.count(where: { $0 == ")" }) <= linkText.count(where: { $0 == "(" }) {
-                break
-            }
+        while let last = linkText.last, ".,;:'".contains(last) {
             trailingText.insert(last, at: trailingText.startIndex)
             linkText.removeLast()
         }
@@ -665,10 +666,29 @@ enum AssistantMarkdownInlineParser {
         return (linkText, linkText, trailingText, endIndex)
     }
 
+    /// A `...` or `'` after the host, or with Chinese text right behind it,
+    /// belongs to the sentence: `https://a.com's page`, `https://a.com/b'后面`.
+    /// Inside a path either may be part of the address (`v1...v2`,
+    /// `Ohm's_law`).
+    nonisolated private static func isProse(
+        in text: String,
+        at index: String.Index,
+        ofLinkFrom start: String.Index
+    ) -> Bool {
+        let mark: Character = text[index]
+        guard mark == "'" || (mark == "." && text[index...].hasPrefix("...")) else { return false }
+        if let next = text[index...].first(where: { $0 != mark }), !next.isASCII, next.isLetter {
+            return true
+        }
+        return !text[start..<index].dropFirst("https://".count).contains(where: "/?#".contains)
+    }
+
     /// Full-width punctuation does not appear unescaped in a URL, while
     /// Chinese or Japanese text runs straight on after one without a space,
-    /// so a bare link ends at the first of these.
+    /// so a bare link ends at the first of these, or at a formula.
     nonisolated private static let bareLinkTerminators: Set<Character> = [
+        AssistantMarkdownTransportNormalizer.mathOpenMarker,
+        AssistantMarkdownTransportNormalizer.displayMathOpenMarker,
         "。", "，", "、", "；", "：", "！", "？", "…",
         "（", "）", "【", "】", "「", "」", "『", "』", "《", "》", "〈", "〉",
         "“", "”", "‘", "’",

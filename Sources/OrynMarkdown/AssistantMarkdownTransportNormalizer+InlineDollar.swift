@@ -462,6 +462,7 @@ extension AssistantMarkdownTransportNormalizer {
         var index = line.startIndex
         var opening: (opener: String.Index, bodyStart: String.Index)?
         var codeDelimiterLength: Int?
+        var addresses = AssistantMarkdownAddressShield.Walk(line)
 
         while index < line.endIndex {
             if line[index] == "`" {
@@ -483,6 +484,10 @@ extension AssistantMarkdownTransportNormalizer {
             }
             guard line[index] == "$", !isEscaped(index, in: line) else {
                 index = line.index(after: index)
+                continue
+            }
+            if let addressEnd = addresses.endOfAddress(around: index) {
+                index = addressEnd
                 continue
             }
 

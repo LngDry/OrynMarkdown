@@ -1069,6 +1069,7 @@ enum AssistantStreamingMarkdownSourceCommitter {
             closer: Character
         )?
         var dollarOpening: (index: String.Index, length: Int)?
+        var addresses = AssistantMarkdownAddressShield.Walk(content)
         // Code is what the lexical scanner says it is. This loop used to
         // keep its own backtick state: any run opened "code" until a run of
         // the same length, across lines and paragraphs, so one stray
@@ -1208,6 +1209,11 @@ enum AssistantStreamingMarkdownSourceCommitter {
             }
 
             if opening == nil, content[index] == "$" {
+                if let addressEnd = addresses.endOfAddress(around: index) {
+                    // `?$top=5` opens no formula.
+                    index = addressEnd
+                    continue
+                }
                 let run = markerRun(in: content, from: index, marker: "$")
                 let delimiterLength = run.count >= 2 ? 2 : 1
                 if let active = dollarOpening,

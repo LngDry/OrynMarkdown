@@ -1,7 +1,8 @@
 import Foundation
 
-/// How a streaming answer's new text appears.
-/// Settings chooses it; the Markdown text views read it when text arrives.
+/// How a streaming answer's new text appears: a `Profile`'s raw value, stored
+/// in `UserDefaults.standard` under `defaultsKey`. It is read whenever new text
+/// arrives. With Reduce Motion on, new text is drawn at once either way.
 public nonisolated enum MarkdownRevealPreference {
     public enum Profile: String, CaseIterable, Sendable {
         /// New text is drawn at once.
@@ -15,8 +16,9 @@ public nonisolated enum MarkdownRevealPreference {
     public static let defaultsKey = "OrynMarkdownRevealProfile"
     public static let defaultProfile = Profile.wordByWord
 
-    /// `ORYN_MD_REVEAL` at launch (`0`/`off`, `1`/`wordByWord`) wins,
-    /// for measurement arms; then the setting.
+    /// The profile in effect: the stored one, or `defaultProfile` if none is
+    /// stored. The launch environment variable `ORYN_MD_REVEAL` (`0` or `off`,
+    /// `1` or `wordByWord`) overrides both, for comparing the two.
     public static var current: Profile {
         if let launchOverride { return launchOverride }
         return UserDefaults.standard.string(forKey: defaultsKey)

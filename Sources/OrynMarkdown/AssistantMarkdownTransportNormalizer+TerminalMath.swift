@@ -57,6 +57,7 @@ extension AssistantMarkdownTransportNormalizer {
         var index = content.startIndex
         var opening: String.Index?
         var codeDelimiterLength: Int?
+        var addresses = AssistantMarkdownAddressShield.Walk(content)
 
         while index < content.endIndex {
             if content[index] == "`" {
@@ -80,6 +81,10 @@ extension AssistantMarkdownTransportNormalizer {
 
             guard content[index] == "$" else {
                 index = content.index(after: index)
+                continue
+            }
+            if let addressEnd = addresses.endOfAddress(around: index) {
+                index = addressEnd
                 continue
             }
             let next = content.index(after: index)

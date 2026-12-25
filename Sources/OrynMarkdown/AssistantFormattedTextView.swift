@@ -196,6 +196,7 @@ private struct AssistantDisplayMathView: View {
                 balancesBottom: balancesBottom,
                 keepsWrittenRoom: keepsWrittenRoom,
                 accessibilityText: renderState.accessibilityText,
+                latex: renderState.renderedLatex ?? latex,
                 pointSize: AssistantMarkdownAttributedTextRenderer.displayMathBasePointSize
             )
         } else {
@@ -220,7 +221,8 @@ final class AssistantDisplayMathRenderState: ObservableObject {
 
     private let pointSize: CGFloat
     private let imageProvider: ImageProvider
-    private var renderedLatex: String?
+    /// The formula on screen.
+    private(set) var renderedLatex: String?
 
     init(
         latex: String,
@@ -248,11 +250,11 @@ final class AssistantDisplayMathRenderState: ObservableObject {
         guard let nextRaster = imageProvider(latex, pointSize) else {
             return
         }
+        renderedLatex = latex
         raster = nextRaster
         // The label of the formula on screen. A failed raster keeps the
         // previous formula, and with it the previous label.
         accessibilityText = nextAccessibilityText
-        renderedLatex = latex
     }
 }
 

@@ -570,23 +570,32 @@ enum AssistantMarkdownTextLayoutInvalidationPolicy {
 /// While an answer streams, every completed visual line is sealed with a
 /// presentation-only U+2028 (`freezeCompletedVisualLines`), and a mounted view
 /// keeps them after the stream ends. Copying a selection carried them into
-/// other apps as hard line breaks where Oryn happened to wrap.
-/// Copy the matching source text instead,
+/// other apps as hard line breaks where the view happened to wrap. A formula is
+/// an attachment, and copying it left nothing of it.
+/// Copy the matching source text instead, formulas as LaTeX,
 /// through a throwaway text view so UIKit still writes its usual rich and
 /// plain representations. Layout is not touched.
 final class AssistantMarkdownTextView: UITextView {
     override func copy(_ sender: Any?) {
-        guard let coordinator = delegate as? AssistantMarkdownTextViewCoordinator,
-              let source = coordinator.sourceSelection(forDisplayRange: selectedRange),
-              source.length > 0 else {
+        guard let written = writtenSelection, written.length > 0 else {
             super.copy(sender)
             return
         }
         let proxy = UITextView()
         proxy.isEditable = false
-        proxy.attributedText = source
-        proxy.selectedRange = NSRange(location: 0, length: source.length)
+        proxy.attributedText = written
+        proxy.selectedRange = NSRange(location: 0, length: written.length)
         proxy.copy(sender)
+    }
+
+    /// The selection as it is copied; nil when that is what it shows.
+    var writtenSelection: NSAttributedString? {
+        guard selectedRange.location != NSNotFound, selectedRange.length > 0 else { return nil }
+        let source = (delegate as? AssistantMarkdownTextViewCoordinator)?
+            .sourceSelection(forDisplayRange: selectedRange)
+        return AssistantSwiftMathInlineAttachmentRenderer.writingFormulas(
+            in: source ?? textStorage.attributedSubstring(from: selectedRange)
+        ) ?? source
     }
 
     /// A read-only text view keeps its selected range after it resigns, and

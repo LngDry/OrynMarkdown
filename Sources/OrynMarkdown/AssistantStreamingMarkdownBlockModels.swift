@@ -251,12 +251,14 @@ final class AssistantStreamingMarkdownTextModel: ObservableObject {
 /// The narrow exception does
 /// not extend to any other component.
 @MainActor
-final class AssistantStreamingTableModel: ObservableObject {
+final class AssistantStreamingTableModel: ObservableObject, AssistantMarkdownTableCopySource {
     let headers: [AssistantStreamingMarkdownTextModel]
     let usesComparisonLayout: Bool
     /// Fixed with the header: the widths hold while the rows stream in.
     let columns: AssistantComparisonTableColumns
     @Published private(set) var rows: [AssistantStreamingTableRowModel]
+    /// Not published: only a copy reads it.
+    private(set) var copiedTable: AssistantMarkdownTable
 
     init(table: AssistantMarkdownTableRenderModel) {
         self.headers = table.headers.map {
@@ -267,6 +269,7 @@ final class AssistantStreamingTableModel: ObservableObject {
         }
         self.usesComparisonLayout = table.usesComparisonLayout
         self.columns = table.columns
+        self.copiedTable = table.source.table
         self.rows = table.rows.enumerated().map { offset, row in
             AssistantStreamingTableRowModel(offset: offset, row: row)
         }
@@ -287,6 +290,7 @@ final class AssistantStreamingTableModel: ObservableObject {
     @discardableResult
     func update(with table: AssistantMarkdownTableRenderModel) -> Bool {
         guard table.headers.count == headers.count else { return false }
+        copiedTable = table.source.table
         var didChange = false
         for (model, header) in zip(headers, table.headers) {
             didChange = model.update(with: header) || didChange

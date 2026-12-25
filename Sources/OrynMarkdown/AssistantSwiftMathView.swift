@@ -59,6 +59,8 @@ struct AssistantSwiftMathView: UIViewRepresentable {
     /// `AssistantStableMathImageView.keepsWrittenRoom`.
     var keepsWrittenRoom = false
     let accessibilityText: AssistantDisplayMathFallbackText
+    /// The formula's LaTeX, for copying it.
+    let latex: String
     let pointSize: CGFloat
 
     func makeUIView(context: Context) -> AssistantStableMathImageView {
@@ -76,7 +78,6 @@ struct AssistantSwiftMathView: UIViewRepresentable {
         }
         imageView.setContentHuggingPriority(.required, for: .vertical)
         imageView.setContentCompressionResistancePriority(.required, for: .vertical)
-        imageView.isUserInteractionEnabled = false
         configure(imageView)
         return imageView
     }
@@ -115,6 +116,7 @@ struct AssistantSwiftMathView: UIViewRepresentable {
         if imageView.accessibilityText !== accessibilityText {
             imageView.accessibilityText = accessibilityText
         }
+        imageView.latex = latex
         imageView.isAccessibilityElement = true
     }
 
@@ -279,6 +281,43 @@ class AssistantStableMathImageView: UIView {
     override var accessibilityLabel: String? {
         get { accessibilityText?.string ?? super.accessibilityLabel }
         set { super.accessibilityLabel = newValue }
+    }
+
+    private(set) var copyInteraction: AssistantFormulaCopyInteraction?
+
+    /// A streaming answer or a list that recycles its rows can take the
+    /// formula away while its menu is open. UIKit would then resolve the menu
+    /// against a view without a window, which it does not allow.
+    override func willMove(toWindow newWindow: UIWindow?) {
+        if newWindow == nil {
+            copyInteraction?.dismissMenu()
+        }
+        super.willMove(toWindow: newWindow)
+    }
+
+    /// The formula's LaTeX, which a long press offers to copy.
+    var latex = "" {
+        didSet {
+            guard latex != oldValue else { return }
+            let written = AssistantMarkdownFormulaText.latex(latex)
+            if let copyInteraction {
+                copyInteraction.latex = written
+            } else {
+                copyInteraction = AssistantFormulaCopyInteraction(latex: written, view: self)
+            }
+        }
+    }
+
+    override var accessibilityCustomActions: [UIAccessibilityCustomAction]? {
+        get {
+            copyInteraction.map { interaction in
+                [UIAccessibilityCustomAction(name: AssistantFormulaCopyInteraction.title) { _ in
+                    interaction.copyLatex()
+                    return true
+                }]
+            } ?? super.accessibilityCustomActions
+        }
+        set { super.accessibilityCustomActions = newValue }
     }
 
     /// Only the alpha channel is read, as with a tinted template image.

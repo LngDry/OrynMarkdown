@@ -448,7 +448,8 @@ enum AssistantMarkdownAttributedTextRenderer {
                 // inline formula uses, which also shrinks a wide one to the
                 // line; only a formula SwiftMath rejects stays Unicode.
                 if let nativeMath = AssistantSwiftMathInlineAttachmentRenderer.renderAttributed(
-                    latex: #"\displaystyle "# + latex,
+                    latex: latex,
+                    isDisplay: true,
                     baseFont: mathBaseFont,
                     color: baseColor,
                     paragraphStyle: paragraphStyle
