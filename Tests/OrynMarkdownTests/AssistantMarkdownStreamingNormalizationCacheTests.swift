@@ -101,6 +101,24 @@ struct AssistantMarkdownStreamingNormalizationCacheTests {
         #expect(AssistantMarkdownStreamingNormalizationCache.counters.mismatches == before.mismatches)
     }
 
+    /// A fence or a display formula at the margin does not end the list
+    /// before it, so a tail that starts there would not know that the item
+    /// after it is nested.
+    @Test(arguments: ["```bash\nnpm i\n```", "$$\nx = 1\n$$", "\\[\nx = 1\n\\]"])
+    func aPrefixDoesNotEndWhereAListMayGoOn(held: String) {
+        AssistantMarkdownStreamingNormalizationCache.verifiesEveryRevision = true
+        let before = AssistantMarkdownStreamingNormalizationCache.counters
+        for count in 54...58 {
+            let filler = String(repeating: "这是一段足够长的正文，用来越过缓存的推进阈值。\n\n", count: count)
+            Self.streamVerified(
+                filler + "1. 安装\n\n\(held)\n\n   - 第一种\n   - 第二种\n\n2. 运行\n",
+                step: 2,
+                from: filler.count
+            )
+        }
+        #expect(AssistantMarkdownStreamingNormalizationCache.counters.mismatches == before.mismatches)
+    }
+
     @Test
     func aCutNeverFallsInsideAnOpenFenceOrFormula() {
         #expect(!AssistantMarkdownStreamingNormalizationCache.isClosed("说明\n\n```swift\nlet a = 1\n\n"))

@@ -91,7 +91,11 @@ enum AssistantMarkdownTransportNormalizer {
     nonisolated static func normalizePreservingMarkdownDelimiters(
         _ content: String
     ) -> String {
-        normalizeTransportSyntax(content, breakReplacement: "\n")
+        normalizeTransportSyntax(
+            content,
+            breakReplacement: "\n",
+            keepsItemTextIndented: true
+        )
     }
 
     /// Normalizes a transport suffix whose preceding bytes are already on
@@ -106,7 +110,8 @@ enum AssistantMarkdownTransportNormalizer {
         normalizeTransportSyntax(
             content,
             breakReplacement: "\n",
-            repairsUndelimitedInlineMath: false
+            repairsUndelimitedInlineMath: false,
+            keepsItemTextIndented: true
         )
     }
 
@@ -408,17 +413,24 @@ enum AssistantMarkdownTransportNormalizer {
     nonisolated private static func normalizeTransportSyntax(
         _ content: String,
         breakReplacement: String,
-        repairsUndelimitedInlineMath: Bool = true
+        repairsUndelimitedInlineMath: Bool = true,
+        keepsItemTextIndented: Bool = false
     ) -> String {
         let normalized = replacingBreakTags(in: content, with: breakReplacement)
             .replacingOccurrences(of: "&nbsp;", with: " ")
             .replacingOccurrences(of: "&amp;", with: "&")
             .replacingOccurrences(of: "&lt;", with: "<")
             .replacingOccurrences(of: "&gt;", with: ">")
-        let blankRunsCollapsed = collapsingBlankLineRuns(normalized)
+        let blankRunsCollapsed = collapsingBlankLineRuns(
+            normalized,
+            keepsItemTextIndented: keepsItemTextIndented
+        )
         let nestedMathQuotesRepaired = repairNestedMathQuotePayloads(blankRunsCollapsed)
         let emptyOrderedMarkersRemoved =
-            removeConfirmedEmptyOrderedListMarkers(nestedMathQuotesRepaired)
+            removeConfirmedEmptyOrderedListMarkers(
+                nestedMathQuotesRepaired,
+                keepsItemTextIndented: keepsItemTextIndented
+            )
         let compactCrossLineDollarJoined =
             joinCompactCrossLineInlineDollarMath(emptyOrderedMarkersRemoved)
         let lineTrailingDollarRepaired =

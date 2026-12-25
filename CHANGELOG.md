@@ -4,6 +4,34 @@ All notable changes to OrynMarkdown are listed here. Versions follow
 [Semantic Versioning](https://semver.org); before 1.0 a minor version may
 change the public API.
 
+## 0.2.1
+
+- Fixed: a list nested in an item after a blank line (a loose list) was drawn
+  at the top level. It is indented as without the blank line, also after a
+  paragraph, a code block or a display formula of the item.
+- Fixed: in `1. a` / `   - b` / `     - c`, `c` was drawn beside `b`; and an
+  item back at the outer level was drawn beside the last nested one when both
+  lists were numbered, or both bulleted.
+- Fixed: lists nested in or around a list written with `*`, `+` or `1)` lost
+  their depth, and an item after a nested list could run into its last item.
+- Fixed: a code block with a blank line in it lost part of its indentation
+  when it stood right under an indented list item.
+- Fixed: a table with an empty cell at the start of its header
+  (`| | A | B |`) was shown as its source text, and an empty cell at the start
+  of any other row moved that row's cells one column to the left.
+- Fixed: a table whose first row has a single cell was held back while
+  streaming until two more rows had arrived.
+- Changed: a single line break inside a paragraph, a list item or a quote is
+  drawn as a line break. It was drawn as a space, which ran the text under a
+  bold title into the title. CommonMark allows both. Text wrapped at a fixed
+  column now shows its breaks; join such lines before passing them.
+- Changed: lines broken inside one paragraph, also by a hard break, stand
+  closer together than two paragraphs do: 6 pt instead of 15, and no extra
+  space inside a list item.
+- Changed: a table of three or more columns with an empty corner and Chinese
+  headers gives its first column, the row names, less width when it is too
+  wide for its card, so that three columns fit on a phone.
+
 ## 0.2.0
 
 - Table column alignment: `:---:` and `---:` in the divider row centre and

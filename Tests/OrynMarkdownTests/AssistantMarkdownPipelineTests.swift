@@ -16,7 +16,7 @@ struct AssistantMarkdownPipelineTests {
         #expect(inline.contains(.strong("这一行需要完整强调")))
         #expect(
             AssistantMarkdownInlineParser.renderText(inline)
-                == "历史与演变：这一行需要完整强调 下一行保持普通正文。"
+                == "历史与演变：这一行需要完整强调\n下一行保持普通正文。"
         )
     }
 

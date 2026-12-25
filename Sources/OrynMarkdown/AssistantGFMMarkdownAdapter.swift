@@ -232,7 +232,10 @@ enum AssistantGFMMarkdownAdapter {
             }
             return [.strikethroughChildren(children)]
         case let inlineCode as Markdown.InlineCode:
-            return [.inlineCode(inlineCode.code)]
+            return [.inlineCode(AssistantMarkdownInlineParser.restoringLineBreaks(
+                in: inlineCode.code,
+                with: " "
+            ))]
         case let link as Markdown.Link:
             let children = inlines(from: link)
             let text = AssistantMarkdownInlineParser.renderText(children)
@@ -246,13 +249,10 @@ enum AssistantGFMMarkdownAdapter {
                 return [.link(text: plain, url: destination)]
             }
             return [.linkChildren(children, url: destination)]
-        case is Markdown.SoftBreak:
-            // A provider often wraps Markdown source for readability. A soft
-            // break is prose flow, not a requested visual line break; keeping
-            // it as a newline creates artificial hanging indentation inside
-            // nested list rows.
-            return [.text(" ")]
-        case is Markdown.LineBreak:
+        case is Markdown.SoftBreak, is Markdown.LineBreak:
+            // CommonMark lets a renderer draw a soft break as a space or as a
+            // line break. Models do not wrap their prose: a single newline is
+            // a line they want, most often the text under a bold title.
             return [.text("\n")]
         default:
             return markup.children.flatMap(inline(from:))
@@ -265,9 +265,7 @@ enum AssistantGFMMarkdownAdapter {
             return restoringTransportBreaks(in: text.string)
         case let inlineCode as Markdown.InlineCode:
             return inlineCode.code
-        case is Markdown.SoftBreak:
-            return " "
-        case is Markdown.LineBreak:
+        case is Markdown.SoftBreak, is Markdown.LineBreak:
             return "\n"
         default:
             return markup.children.map(visibleText(from:)).joined()

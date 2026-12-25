@@ -1,4 +1,5 @@
-/// The documents the demo plays. All of it is written for the demo.
+/// The documents the demo plays. All of it is written for the demo. A
+/// paragraph is one line here: a line break would be drawn as one.
 enum Sample: String, CaseIterable, Identifiable {
     case overview
     case math
@@ -37,8 +38,7 @@ enum Sample: String, CaseIterable, Identifiable {
     | Team | 1,280.00 | 60% | Billed yearly |
     | Enterprise | 24,500.00 | 15% | On request |
 
-    The block below is a `bars` fence. The package knows nothing about it:
-    the app registers the language and draws each line as it arrives.
+    The block below is a `bars` fence. The package knows nothing about it: the app registers the language and draws each line as it arrives.
 
     ```bars
     Basic, 25
@@ -56,9 +56,7 @@ enum Sample: String, CaseIterable, Identifiable {
     private static let overviewText = #"""
     # Streaming Markdown
 
-    OrynMarkdown renders an answer **while it is still being written**. Text that
-    is complete is drawn at once; an *unfinished* emphasis, link or formula waits
-    until it closes, so nothing on screen has to be taken back.
+    OrynMarkdown renders an answer **while it is still being written**. Text that is complete is drawn at once; an *unfinished* emphasis, link or formula waits until it closes, so nothing on screen has to be taken back.
 
     ## What it draws
 
@@ -110,11 +108,9 @@ enum Sample: String, CaseIterable, Identifiable {
     A = \begin{pmatrix} 1 & 2 \\ 3 & 4 \end{pmatrix}, \qquad \det A = -2
     $$
 
-    Sums and integrals: $\sum_{k=1}^{n} k = \frac{n(n+1)}{2}$ and
-    $\int_0^1 x^2 \, dx = \frac{1}{3}$.
+    Sums and integrals: $\sum_{k=1}^{n} k = \frac{n(n+1)}{2}$ and $\int_0^1 x^2 \, dx = \frac{1}{3}$.
 
-    While a formula is still being written, the text before it stays in
-    place and the formula appears once it is complete.
+    While a formula is still being written, the text before it stays in place and the formula appears once it is complete.
     """#
 
     private static let codeText = #"""

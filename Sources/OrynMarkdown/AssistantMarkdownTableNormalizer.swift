@@ -2,7 +2,8 @@ import Foundation
 
 /// Canonicalizes provider table variants, including omitted outer delimiters,
 /// malformed divider edges, and an unambiguous outer-pipe header with no
-/// divider. Ordinary prose that merely contains a vertical bar is untouched.
+/// divider. Blank cells keep their place. Ordinary prose that merely contains
+/// a vertical bar is untouched.
 enum AssistantMarkdownTableNormalizer {
     nonisolated static func normalize(_ content: String) -> String {
         var lines = content.components(separatedBy: .newlines)
@@ -17,15 +18,18 @@ enum AssistantMarkdownTableNormalizer {
             }
 
             guard !fence.isInsideCodeFence,
-                  isTableDividerRow(lines[index]),
                   index > 0,
-                  isTableCandidate(lines[index - 1]) else {
+                  let shape = AssistantMarkdownTableShape(
+                      header: lines[index - 1],
+                      divider: lines[index]
+                  ),
+                  shape.cells(in: lines[index - 1]).count >= 2 else {
                 index += 1
                 continue
             }
 
             var endIndex = index + 1
-            while endIndex < lines.count, isTableCandidate(lines[endIndex]) {
+            while endIndex < lines.count, isTableRow(lines[endIndex]) {
                 endIndex += 1
             }
 
@@ -36,7 +40,7 @@ enum AssistantMarkdownTableNormalizer {
             // next token. Canonicalize the two-row skeleton atomically so its
             // render kind and line breaks are stable from first appearance.
             for lineIndex in (index - 1)..<endIndex {
-                lines[lineIndex] = canonicalTableLine(lines[lineIndex])
+                lines[lineIndex] = canonicalTableLine(lines[lineIndex], shape: shape)
             }
             index = endIndex
         }
@@ -66,7 +70,7 @@ enum AssistantMarkdownTableNormalizer {
             if !fence.isInsideCodeFence, isTableDividerRow(lines[index]) {
                 index += 1
                 while index < lines.count,
-                      isTableCandidate(lines[index]),
+                      isTableRow(lines[index]),
                       !isTableDividerRow(lines[index]) {
                     index += 1
                 }
@@ -91,21 +95,16 @@ enum AssistantMarkdownTableNormalizer {
 
             var endIndex = index + 1
             while endIndex < lines.count,
-                  isTableCandidate(lines[endIndex]),
+                  isTableRow(lines[endIndex]),
                   !isTableDividerRow(lines[endIndex]) {
                 endIndex += 1
             }
 
-            let columnCount = cells(in: lines[index]).count
-            guard columnCount >= 2 else {
-                index = endIndex
-                continue
-            }
-
+            let shape = AssistantMarkdownTableShape(headerWithoutDivider: lines[index])
             for lineIndex in index..<endIndex {
-                lines[lineIndex] = canonicalTableLine(lines[lineIndex])
+                lines[lineIndex] = canonicalTableLine(lines[lineIndex], shape: shape)
             }
-            let divider = "| " + Array(repeating: "---", count: columnCount)
+            let divider = "| " + Array(repeating: "---", count: shape.columnCount)
                 .joined(separator: " | ") + " |"
             lines.insert(divider, at: index + 1)
             index = endIndex + 1
@@ -114,46 +113,40 @@ enum AssistantMarkdownTableNormalizer {
         return lines.joined(separator: "\n")
     }
 
-    nonisolated private static func isTableCandidate(_ line: String) -> Bool {
-        let cells = cells(in: line)
-        return cells.count >= 2
+    /// Whether a line after a table's divider is one of its rows: two or more
+    /// cells, or a single one between outer pipes. A row of one cell used to
+    /// end the table here, and the rows after it got a divider of their own.
+    nonisolated static func isTableRow(_ line: String) -> Bool {
+        let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cellCount = AssistantMarkdownTableLineScanner.enclosedCells(in: trimmed).count
+        return cellCount >= 2
+            || (cellCount == 1 && trimmed.hasPrefix("|") && trimmed.hasSuffix("|"))
     }
 
     nonisolated private static func isTableDividerRow(_ line: String) -> Bool {
-        let cells = cells(in: line)
-        guard cells.count >= 2 else {
-            return false
-        }
-
-        return cells.allSatisfy { cell in
-            let value = cell.trimmingCharacters(in: .whitespacesAndNewlines)
-            return value.count >= 3 && value.allSatisfy { $0 == "-" || $0 == ":" }
-        }
+        AssistantMarkdownTableLineScanner.dividerCells(in: line) != nil
     }
 
+    /// A header that may be missing its divider: outer pipes around at least
+    /// two cells with text, so `| | x |` stays prose.
     nonisolated private static func isOuterPipeTableCandidate(_ line: String) -> Bool {
         let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
-        return trimmed.hasPrefix("|")
-            && trimmed.hasSuffix("|")
-            && isTableCandidate(trimmed)
-    }
-
-    nonisolated private static func canonicalTableLine(_ line: String) -> String {
-        "| " + cells(in: line).joined(separator: " | ") + " |"
+        guard trimmed.hasPrefix("|"), trimmed.hasSuffix("|") else { return false }
+        let filled = AssistantMarkdownTableLineScanner.enclosedCells(in: trimmed)
+            .map { !$0.allSatisfy(\.isWhitespace) }
+        guard let first = filled.firstIndex(of: true),
+              let last = filled.lastIndex(of: true) else { return false }
+        return last > first
     }
 
     /// Pipes inside a cell -- escaped, or unescaped inside inline code -- stay
     /// in it, escaped; see `AssistantMarkdownTableLineScanner.rawCells`.
-    nonisolated private static func cells(in line: String) -> [String] {
-        var cells = AssistantMarkdownTableLineScanner.rawCells(in: line)
-            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-
-        while cells.first?.isEmpty == true {
-            cells.removeFirst()
-        }
-        while cells.last?.isEmpty == true {
-            cells.removeLast()
-        }
-        return cells
+    nonisolated private static func canonicalTableLine(
+        _ line: String,
+        shape: AssistantMarkdownTableShape
+    ) -> String {
+        let cells = AssistantMarkdownTableLineScanner.dividerCells(in: line)
+            ?? shape.cells(in: line)
+        return "| " + cells.joined(separator: " | ") + " |"
     }
 }

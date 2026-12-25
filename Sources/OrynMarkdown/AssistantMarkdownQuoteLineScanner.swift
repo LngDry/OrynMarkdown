@@ -40,15 +40,12 @@ enum AssistantMarkdownQuoteLineScanner {
               !startsOwnBlock(content) else {
             return nil
         }
-        let trailingSpaces = rawLine.reversed().prefix { $0 == " " }.count
-        let endsWithHardBreak = trailingSpaces >= 2
-            || (content.hasSuffix("\\") && !content.hasSuffix("\\\\"))
+        // Every line break is drawn; a backslash that asks for one is not.
+        let asksForBreak = !rawLine.hasSuffix("  ")
+            && content.hasSuffix("\\") && !content.hasSuffix("\\\\")
         return AssistantMarkdownQuoteParagraphLine(
-            source: endsWithHardBreak && trailingSpaces < 2
-                ? String(content.dropLast())
-                : content,
-            indentationLevel: markerCount - 1,
-            endsWithHardBreak: endsWithHardBreak
+            source: asksForBreak ? String(content.dropLast()) : content,
+            indentationLevel: markerCount - 1
         )
     }
 
@@ -113,15 +110,9 @@ enum AssistantMarkdownQuoteLineScanner {
 struct AssistantMarkdownQuoteParagraphLine: Equatable {
     let source: String
     let indentationLevel: Int
-    let endsWithHardBreak: Bool
 
-    nonisolated init(
-        source: String,
-        indentationLevel: Int,
-        endsWithHardBreak: Bool
-    ) {
+    nonisolated init(source: String, indentationLevel: Int) {
         self.source = source
         self.indentationLevel = indentationLevel
-        self.endsWithHardBreak = endsWithHardBreak
     }
 }

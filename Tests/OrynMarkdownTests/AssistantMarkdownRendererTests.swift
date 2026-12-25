@@ -95,8 +95,8 @@ struct AssistantMarkdownRendererTests {
 
         #expect(blocks == [
             .unorderedList([
-                [.text("程序码大小可能略增，但现代系统中通常 不是大问题")],
-                [.text("需要关注内存管理：尽管有智能指针， 但底层概念必须理解。")]
+                [.text("程序码大小可能略增，但现代系统中通常\n不是大问题")],
+                [.text("需要关注内存管理：尽管有智能指针，\n但底层概念必须理解。")]
             ])
         ])
     }
@@ -1179,13 +1179,13 @@ struct AssistantMarkdownRendererTests {
             """
         )
 
-        // One paragraph is one quote line, a soft break a space, as cmark-gfm
-        // has it. One line per `>` line left a stray line behind whenever a
+        // One paragraph is one quote line with its breaks inside, as the GFM
+        // route has it. One line per `>` line left a stray line behind whenever a
         // streamed frame took this route.
         #expect(blocks == [
             .paragraph([.text("Before")]),
             .quote([
-                [.text("Keep this visible. Use "), .inlineCode("model"), .text(" carefully.")]
+                [.text("Keep this visible.\nUse "), .inlineCode("model"), .text(" carefully.")]
             ]),
             .paragraph([.text("After")])
         ])

@@ -12,7 +12,20 @@ nonisolated struct AssistantStreamingMarkdownBlockItem: Equatable, Identifiable,
 
 nonisolated struct AssistantStreamingMarkdownSnapshot: Equatable, Sendable {
     let frozenMarkdownBlocks: [String]
+    /// A block inside a list item keeps its indentation.
     let activeMarkdown: String
+    /// Where the next revision goes on from.
+    var continuation = Continuation()
+
+    struct Continuation: Equatable, Sendable {
+        /// The ordered item open where the active block starts: what is
+        /// appended to the block may still be that item's child.
+        var parent = AssistantMarkdownControlNormalizer.OpenOrderedItem()
+        /// The active block before shallow children were moved, or nil when
+        /// none was. How far a child's own child moves depends on where the
+        /// child was.
+        var activeSource: String?
+    }
 
     var frozenMarkdown: String? {
         guard !frozenMarkdownBlocks.isEmpty else {
@@ -73,7 +86,10 @@ nonisolated struct AssistantStreamingMarkdownRenderItem: Equatable, Identifiable
 nonisolated final class AssistantStreamingMarkdownSnapshotCache {
     // The type is deliberately not Sendable. Each instance is confined to
     // either one preparation worker or the MainActor render ledger.
-    private let snapshotBuilder: @Sendable (String) -> AssistantStreamingMarkdownSnapshot
+    typealias Builder = @Sendable (
+        String, AssistantMarkdownControlNormalizer.OpenOrderedItem
+    ) -> AssistantStreamingMarkdownSnapshot
+    private let snapshotBuilder: Builder
     private var cachedContent: String?
     private var cachedSnapshot: AssistantStreamingMarkdownSnapshot?
     /// The content the cached snapshot was extended from, kept for a
@@ -88,8 +104,8 @@ nonisolated final class AssistantStreamingMarkdownSnapshotCache {
     private var anchorSnapshot: AssistantStreamingMarkdownSnapshot?
 
     init(
-        snapshotBuilder: @escaping @Sendable (String) -> AssistantStreamingMarkdownSnapshot = {
-            AssistantStreamingMarkdownSnapshotBuilder.snapshot(from: $0)
+        snapshotBuilder: @escaping Builder = {
+            AssistantStreamingMarkdownSnapshotBuilder.snapshot(from: $0, under: $1)
         }
     ) {
         self.snapshotBuilder = snapshotBuilder
@@ -126,7 +142,7 @@ nonisolated final class AssistantStreamingMarkdownSnapshotCache {
             return incrementalSnapshot
         }
 
-        let snapshot = snapshotBuilder(content)
+        let snapshot = snapshotBuilder(content, .init())
         anchorContent = nil
         anchorSnapshot = nil
         cachedContent = content
@@ -149,13 +165,17 @@ nonisolated final class AssistantStreamingMarkdownSnapshotCache {
             return nil
         }
 
-        let activeCandidate = cachedSnapshot.activeMarkdown + appendedContent
-        let activeSnapshot = snapshotBuilder(activeCandidate)
+        let continuation = cachedSnapshot.continuation
+        let activeCandidate = (continuation.activeSource ?? cachedSnapshot.activeMarkdown)
+            + appendedContent
+        let activeSnapshot = snapshotBuilder(activeCandidate, continuation.parent)
 
-        return AssistantStreamingMarkdownSnapshot(
+        var snapshot = AssistantStreamingMarkdownSnapshot(
             frozenMarkdownBlocks: cachedSnapshot.frozenMarkdownBlocks + activeSnapshot.frozenMarkdownBlocks,
             activeMarkdown: activeSnapshot.activeMarkdown
         )
+        snapshot.continuation = activeSnapshot.continuation
+        return snapshot
     }
 }
 
@@ -163,19 +183,23 @@ enum AssistantStreamingMarkdownSnapshotBuilder {
     nonisolated private static let blockBoundaryCharacters = CharacterSet.whitespacesAndNewlines
         .union(CharacterSet(charactersIn: AssistantMarkdownTransportNormalizer.hardLineBreakMarker))
 
-    nonisolated static func snapshot(from content: String) -> AssistantStreamingMarkdownSnapshot {
+    /// `parent` is the ordered item open where `content` starts.
+    nonisolated static func snapshot(
+        from content: String,
+        under parent: AssistantMarkdownControlNormalizer.OpenOrderedItem = .init()
+    ) -> AssistantStreamingMarkdownSnapshot {
+        var parentAtEnd = parent
         let normalizedContent = AssistantMarkdownControlNormalizer
-            .recoverShallowChildrenOfOrderedItems(in: content)
+            .recoverShallowChildrenOfOrderedItems(in: content, under: &parentAtEnd)
         let trimmedContent = trimBlockBoundaryCharacters(in: normalizedContent)
-        guard !trimmedContent.isEmpty else {
-            return AssistantStreamingMarkdownSnapshot(frozenMarkdown: nil, activeMarkdown: "")
-        }
-
-        guard let boundary = lastStableParagraphBoundary(in: normalizedContent) else {
-            return AssistantStreamingMarkdownSnapshot(
-                frozenMarkdown: nil,
-                activeMarkdown: trimmedContent
-            )
+        var undivided = AssistantStreamingMarkdownSnapshot(
+            frozenMarkdown: nil,
+            activeMarkdown: trimmedContent
+        )
+        undivided.continuation = continuation(under: parent, of: content, active: trimmedContent)
+        guard !trimmedContent.isEmpty,
+              let boundary = lastStableParagraphBoundary(in: normalizedContent) else {
+            return undivided
         }
 
         let frozen = trimBlockBoundaryCharacters(
@@ -186,15 +210,40 @@ enum AssistantStreamingMarkdownSnapshotBuilder {
         )
 
         guard !frozen.isEmpty, !active.isEmpty else {
-            return AssistantStreamingMarkdownSnapshot(
-                frozenMarkdown: nil,
-                activeMarkdown: trimmedContent
-            )
+            return undivided
         }
 
-        return AssistantStreamingMarkdownSnapshot(
+        var snapshot = AssistantStreamingMarkdownSnapshot(
             frozenMarkdownBlocks: stableBlocks(from: frozen),
             activeMarkdown: active
+        )
+        // Children were moved within their lines, so the active block starts
+        // at the same line of `content`, cut as that pass cuts it: at U+2028
+        // and the like too, which it leaves as `\n`.
+        let frozenLineCount = normalizedContent[..<boundary].utf8.count { $0 == 0x0A }
+        let lines = content.components(separatedBy: .newlines)
+        var activeParent = parent
+        _ = AssistantMarkdownControlNormalizer.recoverShallowChildrenOfOrderedItems(
+            in: lines[..<frozenLineCount].joined(separator: "\n"),
+            under: &activeParent
+        )
+        snapshot.continuation = continuation(
+            under: activeParent,
+            of: lines[frozenLineCount...].joined(separator: "\n"),
+            active: active
+        )
+        return snapshot
+    }
+
+    nonisolated private static func continuation(
+        under parent: AssistantMarkdownControlNormalizer.OpenOrderedItem,
+        of source: String,
+        active: String
+    ) -> AssistantStreamingMarkdownSnapshot.Continuation {
+        let source = trimBlockBoundaryCharacters(in: source)
+        return .init(
+            parent: parent,
+            activeSource: AssistantMarkdownUTF8.isEqual(source, active) ? nil : source
         )
     }
 
@@ -251,15 +300,19 @@ enum AssistantStreamingMarkdownSnapshotBuilder {
         return mergeRelatedContainerBlocks(blocks)
     }
 
+    /// The block without the blanks around it, except its first line's
+    /// indentation: that is there only inside a list item, the ledger reads
+    /// the depth of the items from it, and takes it off again when it cuts
+    /// the block out.
     nonisolated private static func trimBlockBoundaryCharacters(in content: String) -> String {
-        let newlineTrimmed = content.trimmingCharacters(
-            in: CharacterSet.newlines.union(
-                CharacterSet(charactersIn: AssistantMarkdownTransportNormalizer.hardLineBreakMarker)
-            )
-        )
-        let rebased = AssistantMarkdownControlNormalizer
-            .rebaseListBlockForIndependentParsing(newlineTrimmed)
-        return rebased.trimmingCharacters(in: blockBoundaryCharacters)
+        let trimmed = content.trimmingCharacters(in: blockBoundaryCharacters)
+        guard content.unicodeScalars.first.map(blockBoundaryCharacters.contains) == true,
+              let start = content.firstIndex(where: { character in
+                  !character.unicodeScalars.allSatisfy(blockBoundaryCharacters.contains)
+              }) else { return trimmed }
+        let indentation = content[..<start].reversed()
+            .prefix { $0 == " " || $0 == "\t" }
+        return String(indentation.reversed()) + trimmed
     }
 
     nonisolated private static func lastStableParagraphBoundary(in content: String) -> String.Index? {
@@ -412,19 +465,29 @@ enum AssistantStreamingMarkdownSnapshotBuilder {
 }
 
 enum AssistantStreamingMarkdownTailClassifier {
+    /// `isLastLineWhole` when nothing more is written to the last line: a
+    /// row of one cell (`| Group |`) looks like the start of a longer one.
     nonisolated static func hasCompleteTableSyntax(
-        in content: String
+        in content: String,
+        isLastLineWhole: Bool = false
     ) -> Bool {
         if hasDividerStillBeingWritten(in: content) { return false }
         let normalized = AssistantMarkdownTableNormalizer.normalize(content)
         var previousRow: AssistantMarkdownTableLine?
         var hasHeaderAndDivider = false
 
-        for line in AssistantMarkdownLexicalScanner.lines(of: normalized) {
+        let lines = AssistantMarkdownLexicalScanner.lines(of: normalized)
+        for (index, line) in lines.enumerated() {
             if line.isFence {
                 previousRow = nil
                 hasHeaderAndDivider = false
                 continue
+            }
+            if hasHeaderAndDivider, !line.isInsideCodeFence,
+               isLastLineWhole || index < lines.count - 1,
+               AssistantMarkdownTableNormalizer.isTableRow(line.trimmed),
+               AssistantMarkdownTableLineScanner.dividerCells(in: line.trimmed) == nil {
+                return true
             }
             guard !line.isInsideCodeFence,
                   let row = AssistantMarkdownTableLineScanner.tableLine(from: line.trimmed) else {
@@ -460,15 +523,18 @@ enum AssistantStreamingMarkdownTailClassifier {
             return false
         }
         let candidate = lines[header + 1]
+        // Blank pieces do not count: a divider may start with `||`.
+        let cells = AssistantMarkdownTableLineScanner.enclosedCells(in: candidate)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
         guard candidate.hasPrefix("|"),
-              let row = AssistantMarkdownTableLineScanner.tableLine(from: candidate),
-              !row.isDivider,
-              !row.cells.isEmpty else {
+              AssistantMarkdownTableLineScanner.dividerCells(in: candidate) == nil,
+              !cells.isEmpty else {
             return false
         }
         // A cell may still be a lone `:` -- an alignment colon whose dashes
         // have not arrived (`| :--- | :`), read as a data row otherwise.
-        return row.cells.allSatisfy { cell in
+        return cells.allSatisfy { cell in
             cell.range(of: #"^\s*(?::-*:?|-+:?)\s*$"#, options: .regularExpression) != nil
         }
     }

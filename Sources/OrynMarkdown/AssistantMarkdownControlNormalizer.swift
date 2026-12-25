@@ -96,13 +96,34 @@ enum AssistantMarkdownControlNormalizer {
     nonisolated static func recoverShallowChildrenOfOrderedItems(
         in content: String
     ) -> String {
+        var parent = OpenOrderedItem()
+        return recoverShallowChildrenOfOrderedItems(in: content, under: &parent)
+    }
+
+    /// The top-level ordered item open at a point of an answer.
+    nonisolated struct OpenOrderedItem: Equatable, Sendable {
+        var isOpen = false
+        /// Its text ends in a colon, so a bullet at the margin is its child.
+        var invitesChildList = false
+        /// Where its last promoted child was, whose own children move along.
+        var promotedChildIndentation: Int?
+    }
+
+    /// `parent` is the ordered item open where `content` starts, and where it
+    /// ends afterwards.
+    nonisolated static func recoverShallowChildrenOfOrderedItems(
+        in content: String,
+        under parent: inout OpenOrderedItem
+    ) -> String {
         var output: [String] = []
         var fence = AssistantMarkdownLexicalScanner.FenceTracker()
-        var hasOpenTopLevelOrderedItem = false
-        var orderedItemInvitesChildList = false
+        // `content` starts an answer or a block of one.
+        var followsBlankLine = true
 
         for rawLine in content.components(separatedBy: .newlines) {
             let trimmed = rawLine.trimmingCharacters(in: .whitespaces)
+            let startsBlock = followsBlankLine
+            followsBlankLine = trimmed.isEmpty
             if fence.isFence(trimmed) {
                 output.append(rawLine)
                 continue
@@ -123,8 +144,9 @@ enum AssistantMarkdownControlNormalizer {
             }
 
             if rawLine.range(of: #"^\d+\.\s"#, options: .regularExpression) != nil {
-                hasOpenTopLevelOrderedItem = true
-                orderedItemInvitesChildList = orderedLineInvitesChildList(rawLine)
+                parent = OpenOrderedItem()
+                parent.isOpen = true
+                parent.invitesChildList = orderedLineInvitesChildList(rawLine)
                 output.append(rawLine)
                 continue
             }
@@ -141,28 +163,43 @@ enum AssistantMarkdownControlNormalizer {
             // Promote it to the same CommonMark child column as the following
             // shallow bullets. This is decided before either row is rendered,
             // so no visible indentation is revised later.
-            if hasOpenTopLevelOrderedItem,
-               orderedItemInvitesChildList,
+            if parent.isOpen,
+               parent.invitesChildList,
                rawLine.range(
                    of: #"^(?:[-+*][ ]+)"#,
                    options: .regularExpression
                ) != nil {
+                parent.promotedChildIndentation = nil
                 output.append("    " + rawLine)
                 continue
             }
 
-            if hasOpenTopLevelOrderedItem,
+            if parent.isOpen,
                rawLine.range(
                    of: #"^[ ]{1,3}(?:[-+*][ ]+|\d+\.[ ]+)"#,
                    options: .regularExpression
                ) != nil {
+                parent.promotedChildIndentation = rawLine.prefix { $0 == " " }.count
                 output.append("    " + String(rawLine.drop { $0 == " " }))
                 continue
             }
 
             if rawLine.first?.isWhitespace != true {
-                hasOpenTopLevelOrderedItem = false
-                orderedItemInvitesChildList = false
+                parent = OpenOrderedItem()
+            } else if let child = parent.promotedChildIndentation,
+                      // `1. a` / `   - b` / `     - c`: with `b` moved to
+                      // column four, `c` at five was its sibling.
+                      (2...5).contains(rawLine.prefix { $0 == " " }.count - child),
+                      rawLine.range(
+                          of: #"^ +(?:[-+*]|\d+\.) "#,
+                          options: .regularExpression
+                      ) != nil {
+                output.append(String(repeating: " ", count: 4 - child) + rawLine)
+                continue
+            } else if startsBlock, !startsWithListMarker(trimmed) {
+                // After a paragraph of its own the item no longer ends in
+                // the colon, and a bullet at the margin is not its child.
+                parent.invitesChildList = false
             }
             output.append(rawLine)
         }
@@ -203,15 +240,9 @@ enum AssistantMarkdownControlNormalizer {
         }) else {
             return source
         }
-        let firstTrimmed = firstContentLine.trimmingCharacters(in: .whitespaces)
-        let beginsWithListMarker = firstTrimmed.hasPrefix("- ")
-            || firstTrimmed.hasPrefix("+ ")
-            || firstTrimmed.hasPrefix("* ")
-            || firstTrimmed.range(
-                of: #"^\d+[.)]\s+"#,
-                options: .regularExpression
-            ) != nil
-        guard beginsWithListMarker else { return source }
+        guard startsWithListMarker(
+            firstContentLine.trimmingCharacters(in: .whitespaces)
+        ) else { return source }
 
         let baseline = firstContentLine.prefix { $0 == " " || $0 == "\t" }
             .reduce(0) { total, character in
@@ -234,6 +265,13 @@ enum AssistantMarkdownControlNormalizer {
             }
             return String(line[index...])
         }.joined(separator: "\n")
+    }
+
+    nonisolated static func startsWithListMarker(_ line: String) -> Bool {
+        line.hasPrefix("- ")
+            || line.hasPrefix("+ ")
+            || line.hasPrefix("* ")
+            || line.range(of: #"^\d+[.)]\s+"#, options: .regularExpression) != nil
     }
 
     /// A completed provider line sometimes contains a lone backtick after a

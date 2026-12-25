@@ -17,6 +17,10 @@ nonisolated struct AssistantComparisonTableColumns: Equatable {
     }
 
     let columns: [Column]
+    /// The first column holds short row names: the corner above them is blank
+    /// and the headers are Chinese, so a name can wrap anywhere. In a narrow
+    /// column a word like "Performance" would break in the middle.
+    let namesRows: Bool
 
     /// A column's text; its cell pads that by `cellPadding` on both sides.
     static let textWidth: CGFloat = 148
@@ -24,6 +28,9 @@ nonisolated struct AssistantComparisonTableColumns: Equatable {
     /// How far the other columns give way for the table to fit its card:
     /// further next to number columns, where fitting is the point.
     static let minimumTextWidthBesideNumbers: CGFloat = 88
+    /// A column of row names, when the table is too wide for its card. Four
+    /// Chinese characters fit on a line; a longer name wraps.
+    static let rowNameTextWidth: CGFloat = 72
     static let minimumTextWidth: CGFloat = 112
     /// The same for a table that scrolls either way, so that the next header
     /// shows at the card's edge.
@@ -51,22 +58,33 @@ nonisolated struct AssistantComparisonTableColumns: Equatable {
 
     init(columns: [Column]) {
         self.columns = columns
+        namesRows = false
     }
 
     init(headers: [NSAttributedString], alignments: [NSTextAlignment]) {
         columns = zip(headers, alignments).map { header, alignment in
             Column(alignment: alignment, headerWidth: ceil(header.size().width) + 1)
         }
+        namesRows = headers.first?.string.allSatisfy(\.isWhitespace) == true
+            && headers.contains {
+                $0.string.unicodeScalars
+                    .contains(where: AssistantMarkdownTransportNormalizer.isCJKScalar)
+            }
     }
 
     /// Each column's text width in a card `cardWidth` wide.
     func textWidths(cardWidth: CGFloat) -> [CGFloat] {
         let minimumNumber = columns.contains { $0.alignment == .right }
             ? Self.minimumNumberWidth : 0
+        let others = columns.count { $0.alignment != .right }
+        // Row names give way first, to the text columns they are beside.
+        let narrowsRowNames = namesRows && others > 1 && columns[0].alignment != .right
+        let rowName = Self.minimum(Self.rowNameTextWidth)
         /// Number columns keep their width; the others share one.
-        func widths(others: CGFloat, numbers: CGFloat = 0) -> [CGFloat] {
-            columns.map { column in
-                column.alignment == .right
+        func widths(others: CGFloat, numbers: CGFloat = 0, rowName: CGFloat? = nil) -> [CGFloat] {
+            columns.enumerated().map { index, column in
+                if index == 0, let rowName { return rowName }
+                return column.alignment == .right
                     ? min(Self.textWidth, max(minimumNumber, numbers, column.headerWidth))
                     : others
             }
@@ -77,7 +95,6 @@ nonisolated struct AssistantComparisonTableColumns: Equatable {
         }
 
         let natural = widths(others: Self.textWidth)
-        let others = columns.count { $0.alignment != .right }
         let naturalExcess = excess(natural)
         if naturalExcess <= 0 {
             // Room to spare goes to the number columns, for longer numbers.
@@ -89,6 +106,14 @@ nonisolated struct AssistantComparisonTableColumns: Equatable {
         }
         guard others > 0 else { return natural }
 
+        if narrowsRowNames {
+            let excess = excess(widths(others: Self.textWidth, rowName: rowName))
+            let fitted = floor(min(Self.textWidth, Self.textWidth - excess / CGFloat(others - 1)))
+            if fitted >= Self.minimum(Self.minimumTextWidthBesideNumbers) {
+                return widths(others: fitted, rowName: rowName)
+            }
+        }
+
         let fitted = floor(Self.textWidth - naturalExcess / CGFloat(others))
         let minimum = Self.minimum(
             others < columns.count ? Self.minimumTextWidthBesideNumbers : Self.minimumTextWidth
@@ -98,12 +123,19 @@ nonisolated struct AssistantComparisonTableColumns: Equatable {
         // It scrolls. On a phone two columns fill the card to the point, and
         // the table reads as complete, so they give way until the next header
         // reaches in.
-        return stride(
-            from: Self.textWidth, through: Self.minimum(Self.minimumScrollingTextWidth), by: -1
-        )
-            .lazy
-            .map { widths(others: $0) }
-            .first { nextHeaderShows($0, cardWidth: cardWidth) } ?? natural
+        func scrolling(rowName: CGFloat?) -> [CGFloat]? {
+            stride(
+                from: Self.textWidth, through: Self.minimum(Self.minimumScrollingTextWidth), by: -1
+            )
+                .lazy
+                .map { widths(others: $0, rowName: rowName) }
+                .first { nextHeaderShows($0, cardWidth: cardWidth) }
+        }
+        // Beside narrow row names a column may end on the card at every
+        // width; then the names keep theirs, and the next header shows.
+        return (narrowsRowNames ? scrolling(rowName: rowName) : nil)
+            ?? scrolling(rowName: nil)
+            ?? widths(others: Self.textWidth, rowName: narrowsRowNames ? rowName : nil)
     }
 
     /// Whether the first header not wholly before the fade reaches into it.

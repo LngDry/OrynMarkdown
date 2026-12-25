@@ -67,7 +67,7 @@ enum AssistantMarkdownAttributedTextRenderer {
             baseFont: AssistantMarkdownStyle.bodyUIFont,
             baseColor: .label,
             strongFont: AssistantMarkdownStyle.semiboldUIFont(matching: AssistantMarkdownStyle.bodyUIFont),
-            paragraphStyle: paragraphStyle(lineSpacing: AssistantMarkdownStyle.bodyLineSpacing)
+            paragraphStyle: bodyParagraphStyle()
         )
         return result
     }
@@ -82,9 +82,7 @@ enum AssistantMarkdownAttributedTextRenderer {
             attributes: attributes(
                 font: AssistantMarkdownStyle.bodyUIFont,
                 color: .label,
-                paragraphStyle: paragraphStyle(
-                    lineSpacing: AssistantMarkdownStyle.bodyLineSpacing
-                )
+                paragraphStyle: bodyParagraphStyle()
             )
         )
     }
@@ -97,7 +95,9 @@ enum AssistantMarkdownAttributedTextRenderer {
             baseFont: AssistantMarkdownStyle.bodyUIFont,
             baseColor: .label,
             strongFont: AssistantMarkdownStyle.listStrongUIFont,
-            paragraphStyle: paragraphStyle(lineSpacing: AssistantMarkdownStyle.bodyLineSpacing)
+            paragraphStyle: bodyParagraphStyle(
+                lineBreakSpacing: AssistantMarkdownStyle.listLineBreakSpacing
+            )
         )
         return result
     }
@@ -176,6 +176,7 @@ enum AssistantMarkdownAttributedTextRenderer {
     }
 
     nonisolated private static func append(_ block: AssistantMarkdownBlock, to result: NSMutableAttributedString) {
+        let start = result.length
         switch block {
         case .heading(let level, let text):
             appendInline(
@@ -190,6 +191,7 @@ enum AssistantMarkdownAttributedTextRenderer {
                     paragraphSpacing: AssistantMarkdownStyle.headingBottomSpacing
                 )
             )
+            keepHeadingLinesTogether(in: result, from: start)
         case .richHeading(let level, let content):
             appendInline(
                 content,
@@ -203,6 +205,7 @@ enum AssistantMarkdownAttributedTextRenderer {
                     paragraphSpacing: AssistantMarkdownStyle.headingBottomSpacing
                 )
             )
+            keepHeadingLinesTogether(in: result, from: start)
         case .paragraph(let segments):
             appendInline(
                 segments,
@@ -210,7 +213,7 @@ enum AssistantMarkdownAttributedTextRenderer {
                 baseFont: AssistantMarkdownStyle.bodyUIFont,
                 baseColor: .label,
                 strongFont: AssistantMarkdownStyle.semiboldUIFont(matching: AssistantMarkdownStyle.bodyUIFont),
-                paragraphStyle: paragraphStyle(lineSpacing: AssistantMarkdownStyle.bodyLineSpacing)
+                paragraphStyle: bodyParagraphStyle()
             )
         case .recoveryText(let text):
             result.append(NSAttributedString(
@@ -218,9 +221,7 @@ enum AssistantMarkdownAttributedTextRenderer {
                 attributes: attributes(
                     font: AssistantMarkdownStyle.bodyUIFont,
                     color: .label,
-                    paragraphStyle: paragraphStyle(
-                        lineSpacing: AssistantMarkdownStyle.bodyLineSpacing
-                    )
+                    paragraphStyle: bodyParagraphStyle()
                 )
             ))
         case .displayMath(let latex):
@@ -591,6 +592,17 @@ enum AssistantMarkdownAttributedTextRenderer {
         return style
     }
 
+    /// Every block has a text view of its own, so the only paragraph ends in
+    /// it are line breaks; the gap to the next block is the stack's.
+    nonisolated private static func bodyParagraphStyle(
+        lineBreakSpacing: CGFloat = AssistantMarkdownStyle.lineBreakSpacing
+    ) -> NSMutableParagraphStyle {
+        paragraphStyle(
+            lineSpacing: AssistantMarkdownStyle.bodyLineSpacing,
+            paragraphSpacing: lineBreakSpacing
+        )
+    }
+
     nonisolated private static func quoteParagraphStyle() -> NSMutableParagraphStyle {
         paragraphStyle(
             lineSpacing: AssistantMarkdownStyle.bodyLineSpacing,
@@ -598,11 +610,41 @@ enum AssistantMarkdownAttributedTextRenderer {
         )
     }
 
+    /// The lines of one heading are as close as the lines of a paragraph.
+    /// The first keeps its spacing before, which marks a heading.
+    nonisolated private static func keepHeadingLinesTogether(
+        in result: NSMutableAttributedString,
+        from start: Int
+    ) {
+        let text = result.string as NSString
+        var line = text.paragraphRange(for: NSRange(location: start, length: 0))
+        while line.length > 0, NSMaxRange(line) < result.length {
+            let next = text.paragraphRange(for: NSRange(location: NSMaxRange(line), length: 0))
+            restyleLines(of: result, in: line) {
+                $0.paragraphSpacing = AssistantMarkdownStyle.lineBreakSpacing
+            }
+            restyleLines(of: result, in: next) { $0.paragraphSpacingBefore = 0 }
+            line = next
+        }
+    }
+
+    nonisolated private static func restyleLines(
+        of result: NSMutableAttributedString,
+        in range: NSRange,
+        _ change: (NSMutableParagraphStyle) -> Void
+    ) {
+        guard range.length > 0,
+              let style = (result.attribute(
+                  .paragraphStyle, at: range.location, effectiveRange: nil
+              ) as? NSParagraphStyle)?.mutableCopy() as? NSMutableParagraphStyle else { return }
+        change(style)
+        result.addAttribute(.paragraphStyle, value: style, range: range)
+    }
+
     nonisolated private static func headingTopPadding(for _: Int) -> CGFloat {
-        // In a multi-paragraph attributed string this combines with the
-        // preceding paragraph's block spacing to make 24 pt. In production a
-        // heading owns a standalone text view, where TextKit drops this edge
-        // spacing; the block-stack resolver supplies the same 24 pt there.
+        // A heading owns a standalone text view, where TextKit drops this edge
+        // spacing; the block-stack resolver supplies the 24 pt. Above zero, it
+        // marks the text as a heading for `role(for:)`.
         AssistantMarkdownStyle.headingTopSpacing
             - AssistantMarkdownStyle.blockSpacing
     }

@@ -79,6 +79,8 @@ nonisolated enum AssistantStreamingMarkdownRenderCacheWarmer {
         for markdown in preparedSource.markdownBlocksRequiringRenderCacheWarm {
             guard !Task.isCancelled else { return }
             guard mayContainMath(markdown) else { continue }
+            let markdown = AssistantMarkdownControlNormalizer
+                .rebaseListBlockForIndependentParsing(markdown)
             let parseEngine = AssistantMarkdownParseRouter
                 .parseCommittedPresentation(markdown)
                 .engine

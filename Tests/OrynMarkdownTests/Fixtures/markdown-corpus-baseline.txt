@@ -97,11 +97,11 @@ stream	141	accepted	1a758cef6993
 settled	streamEqualsReopen=true
 invariants	tailOutsideItsBlock=0	tableLeftItsModel=0	tableRebuilt=0	rejected=0
 === quote-with-inline-code
-final	0	quote[[sans-medium@16.0]提示：[mono-medium@15.0]memory_order_relaxed[sans-medium@16.0] 只保证原子性，不保证顺序。 第二行引用。]
+final	0	quote[[sans-medium@16.0]提示：[mono-medium@15.0]memory_order_relaxed[sans-medium@16.0] 只保证原子性，不保证顺序。⏎第二行引用。]
 mathsummary	display=0	displayUnicode=0	inline=0	inlineUnicode=0	embedded=0	embeddedUnicode=0
 stream	17	accepted	c8df02a6f34c
 stream	34	accepted	1ec7f64030ae
-stream	50	accepted	1bb6ebe38f83
+stream	50	accepted	33800b69e7c4
 settled	streamEqualsReopen=true
 invariants	tailOutsideItsBlock=0	tableLeftItsModel=0	tableRebuilt=0	rejected=0
 === inline-math-and-prices
@@ -459,10 +459,10 @@ settled	streamEqualsReopen=true
 invariants	tailOutsideItsBlock=0	tableLeftItsModel=0	tableRebuilt=0	rejected=0
 === list-item-continuation-ending-in-a-colon
 final	0	text(content)[[sans-regular@17.0]在实际应用中会遇到变形。]
-final	1	ul[bullet/0:[cjk-semibold@17.0]变体一（含常数系数）：[sans-regular@17.0] 若已知 ◻︎，则：]
+final	1	ul[bullet/0:[cjk-semibold@17.0]变体一（含常数系数）：[sans-regular@17.0]⏎若已知 ◻︎，则：]
 final	2	fallback[$$\int e^{-ax^2} dx = \sqrt{\frac{\pi}{a}}$$]
 final	3	text(content)[[sans-medium-italic@17.0]证明：[sans-regular@17.0] 令 ◻︎ 即可。]
-final	4	ul[bullet/0:[cjk-semibold@17.0]变体二：[sans-regular@17.0] 若含有一次项 ◻︎：]
+final	4	ul[bullet/0:[cjk-semibold@17.0]变体二：[sans-regular@17.0]⏎若含有一次项 ◻︎：]
 final	5	fallback[$$x^2 + bx$$]
 math	1	inline	swiftmath	41.0x13.0	4ead0c05f2f7
 math	2	display	swiftmath	130.7x44.0	059940474bf9
@@ -472,14 +472,14 @@ math	5	display	swiftmath	57.7x16.7	71f30d3b2e97
 mathsummary	display=2	displayUnicode=0	inline=3	inlineUnicode=0	embedded=0	embeddedUnicode=0
 stream	17	accepted	44c7d118309a
 stream	34	accepted	47732871daac
-stream	51	accepted	1ecf8e79560c
-stream	68	accepted	e2ea0962aa58
-stream	85	accepted	63f4bf0c5c92
-stream	102	accepted	f7cc5ed48704
-stream	119	accepted	a70b38f73f67
-stream	136	accepted	ebbfb6627156
-stream	153	accepted	9503165795b1
-stream	167	accepted	68cba5d37305
+stream	51	accepted	53f3d9380b4f
+stream	68	accepted	b0e903700429
+stream	85	accepted	290b4b20a301
+stream	102	accepted	d6ea240294d5
+stream	119	accepted	2e7e0540040f
+stream	136	accepted	b3cfbc8dfd77
+stream	153	accepted	807402d6c416
+stream	167	accepted	280d2199dbdc
 settled	streamEqualsReopen=true
 invariants	tailOutsideItsBlock=0	tableLeftItsModel=0	tableRebuilt=0	rejected=0
 === table-column-alignment

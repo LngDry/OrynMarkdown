@@ -199,7 +199,7 @@ struct AssistantGFMMarkdownAdapterTests {
     }
 
     @Test
-    func softWrappedNestedListTextFlowsWithoutArtificialHangingIndent() {
+    func nestedListTextKeepsItsLineBreakWithoutTheSourceIndentation() {
         let blocks = AssistantGFMMarkdownAdapter.parse(
             """
             2. 适配性极强的视觉框架
@@ -216,8 +216,7 @@ struct AssistantGFMMarkdownAdapterTests {
             return AssistantMarkdownInlineParser.renderText(item.content)
         }.first
 
-        #expect(nestedText == "外框采用超椭圆， 适合作为应用图标。")
-        #expect(nestedText?.contains("\n") == false)
+        #expect(nestedText == "外框采用超椭圆，\n适合作为应用图标。")
     }
 
     @Test

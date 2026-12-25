@@ -65,9 +65,8 @@ struct AssistantMarkdownASTParseBuffer {
         quoteLines.append(line)
     }
 
-    /// Joins the lines of one quote paragraph the way cmark-gfm does -- a
-    /// hard break stays a line break, a soft break becomes a space -- so this
-    /// route shows the same number of quote lines as the GFM one.
+    /// Joins the lines of one quote paragraph the way the GFM route does, so
+    /// this route shows the same number of quote lines.
     nonisolated mutating func appendQuoteParagraphLine(
         _ line: AssistantMarkdownQuoteParagraphLine
     ) {
@@ -77,13 +76,11 @@ struct AssistantMarkdownASTParseBuffer {
         flushOrderedList()
         if let paragraph = quoteParagraph,
            paragraph.indentationLevel == line.indentationLevel {
-            let separator = paragraph.endsWithHardBreak
-                ? AssistantMarkdownTransportNormalizer.hardLineBreakMarker
-                : " "
             quoteParagraph = AssistantMarkdownQuoteParagraphLine(
-                source: paragraph.source + separator + line.source,
-                indentationLevel: line.indentationLevel,
-                endsWithHardBreak: line.endsWithHardBreak
+                source: paragraph.source
+                    + AssistantMarkdownTransportNormalizer.hardLineBreakMarker
+                    + line.source,
+                indentationLevel: line.indentationLevel
             )
             return
         }
@@ -116,7 +113,8 @@ struct AssistantMarkdownASTParseBuffer {
     }
 
     nonisolated private mutating func flushParagraph() {
-        let paragraph = paragraphLines.joined(separator: " ")
+        let paragraph = paragraphLines
+            .joined(separator: AssistantMarkdownTransportNormalizer.hardLineBreakMarker)
             .trimmingCharacters(in: .whitespacesAndNewlines)
         paragraphLines.removeAll()
         guard !paragraph.isEmpty else {
@@ -282,7 +280,9 @@ struct AssistantMarkdownASTParseBuffer {
                 return false
             }
             unorderedListItems.append(AssistantMarkdownUnorderedItem(
-                content: AssistantMarkdownInlineParser.parse("\(current) \(line)"),
+                content: AssistantMarkdownInlineParser.parse(
+                    current + AssistantMarkdownTransportNormalizer.hardLineBreakMarker + line
+                ),
                 indentationLevel: item.indentationLevel,
                 taskState: item.taskState
             ))
@@ -294,7 +294,9 @@ struct AssistantMarkdownASTParseBuffer {
             let current = AssistantMarkdownInlineParser.renderText(item.content)
             orderedListItems.append(AssistantMarkdownOrderedItem(
                 number: item.number,
-                content: AssistantMarkdownInlineParser.parse("\(current) \(line)"),
+                content: AssistantMarkdownInlineParser.parse(
+                    current + AssistantMarkdownTransportNormalizer.hardLineBreakMarker + line
+                ),
                 indentationLevel: item.indentationLevel
             ))
             return true

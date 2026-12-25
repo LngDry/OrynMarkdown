@@ -1118,7 +1118,7 @@ struct AssistantStreamingMarkdownSnapshotTests {
         #expect(quote.lines.first === firstLine)
         // CommonMark represents consecutive quote source rows as one soft-
         // wrapped paragraph. The stable quote row still grows append-only.
-        #expect(firstLine.content.attributedText.string == "第一行继续 第二行")
+        #expect(firstLine.content.attributedText.string == "第一行继续\n第二行")
         #expect(quote.lines.count == 1)
     }
 
@@ -1976,7 +1976,7 @@ struct AssistantStreamingMarkdownSnapshotTests {
         }
         #expect(
             lines.map { AssistantMarkdownInlineParser.renderText($0.content) }
-                == ["甲\n乙 丙", "- 项"]
+                == ["甲\n乙\n丙", "- 项"]
         )
     }
 
@@ -4966,7 +4966,7 @@ struct AssistantStreamingMarkdownSnapshotTests {
     @Test
     func cacheReusesSnapshotForUnchangedContent() {
         let buildCount = LockedTestValue(0)
-        let cache = AssistantStreamingMarkdownSnapshotCache { content in
+        let cache = AssistantStreamingMarkdownSnapshotCache { content, parent in
             buildCount.withValue { $0 += 1 }
             return AssistantStreamingMarkdownSnapshot(
                 frozenMarkdown: nil,
@@ -4984,7 +4984,7 @@ struct AssistantStreamingMarkdownSnapshotTests {
     @Test
     func cacheRebuildsSnapshotWhenContentChanges() {
         let buildCount = LockedTestValue(0)
-        let cache = AssistantStreamingMarkdownSnapshotCache { content in
+        let cache = AssistantStreamingMarkdownSnapshotCache { content, parent in
             buildCount.withValue { $0 += 1 }
             return AssistantStreamingMarkdownSnapshot(
                 frozenMarkdown: nil,
@@ -5002,9 +5002,9 @@ struct AssistantStreamingMarkdownSnapshotTests {
     @Test
     func cacheOnlyRebuildsPreviousActiveTailWhenContentAppends() {
         let builderInputs = LockedTestValue<[String]>([])
-        let cache = AssistantStreamingMarkdownSnapshotCache { content in
+        let cache = AssistantStreamingMarkdownSnapshotCache { content, parent in
             builderInputs.withValue { $0.append(content) }
-            return AssistantStreamingMarkdownSnapshotBuilder.snapshot(from: content)
+            return AssistantStreamingMarkdownSnapshotBuilder.snapshot(from: content, under: parent)
         }
 
         _ = cache.snapshot(
@@ -5045,12 +5045,25 @@ struct AssistantStreamingMarkdownSnapshotTests {
         ))
     }
 
+    /// The pass that moves shallow children leaves U+2028 and the like as
+    /// line feeds, so its result has more lines than the source has `\n`.
+    @Test(arguments: ["\u{2028}", "\u{2029}", "\u{85}", "\u{0B}", "\u{0C}"])
+    func otherLineSeparatorsNeitherTrapNorDropTheActiveBlock(separator: String) {
+        let first = "甲\(separator)乙\(separator)丙。\n\n末段"
+        let cache = AssistantStreamingMarkdownSnapshotCache()
+        #expect(cache.snapshot(for: first).activeMarkdown == "末段")
+        #expect(cache.snapshot(for: first + "继续").activeMarkdown == "末段继续")
+
+        let reopened = AssistantStreamingMarkdownRenderSession(content: first, isFinal: true)
+        #expect(reopened.renderBlocks.last?.stableText?.attributedText.string == "末段")
+    }
+
     @Test
     func cacheFallsBackToFullRebuildWhenContentDoesNotAppend() {
         let builderInputs = LockedTestValue<[String]>([])
-        let cache = AssistantStreamingMarkdownSnapshotCache { content in
+        let cache = AssistantStreamingMarkdownSnapshotCache { content, parent in
             builderInputs.withValue { $0.append(content) }
-            return AssistantStreamingMarkdownSnapshotBuilder.snapshot(from: content)
+            return AssistantStreamingMarkdownSnapshotBuilder.snapshot(from: content, under: parent)
         }
 
         _ = cache.snapshot(for: "旧内容")
@@ -5069,9 +5082,9 @@ struct AssistantStreamingMarkdownSnapshotTests {
     @Test
     func cacheExtendsTheLastExtendedSnapshotWhenTheTailIsRewritten() {
         let builderInputs = LockedTestValue<[String]>([])
-        let cache = AssistantStreamingMarkdownSnapshotCache { content in
+        let cache = AssistantStreamingMarkdownSnapshotCache { content, parent in
             builderInputs.withValue { $0.append(content) }
-            return AssistantStreamingMarkdownSnapshotBuilder.snapshot(from: content)
+            return AssistantStreamingMarkdownSnapshotBuilder.snapshot(from: content, under: parent)
         }
 
         _ = cache.snapshot(for: "### 已冻结\n\n正在生成")

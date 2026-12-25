@@ -191,6 +191,65 @@ struct AssistantMarkdownTableAlignmentTests {
         }
     }
 
+    /// The comparison that hid its second plan (user, 12-23): the column of
+    /// row names gives way, and the whole table is on the card.
+    @Test func rowNamesUnderABlankCornerLeaveRoomForTheRest() throws {
+        let markdown = "| | 方案 A | 方案 B |\n|---|---|---|\n| 价格 | ￥1,200/月 | ￥2,000/月 |"
+        let columns = try Self.columns(markdown)
+        let widths = columns.textWidths(cardWidth: Self.phoneCard)
+        #expect(Self.contentWidth(widths) <= Self.phoneCard)
+        #expect(widths[0] == AssistantComparisonTableColumns.rowNameTextWidth)
+        #expect(widths[1] == widths[2] && widths[1] > widths[0])
+        for text in ["约 120 MB/s", "￥1,200/月"] {
+            let width = NSAttributedString(
+                string: text, attributes: [.font: AssistantMarkdownStyle.bodyUIFont]
+            ).size().width
+            #expect(width < widths[1])
+        }
+        #expect(columns.textWidths(cardWidth: 600) == [148, 148, 148])
+
+        // With a named corner the three columns still share the card.
+        let named = try Self.columns(markdown.replacingOccurrences(of: "| | 方", with: "| 项目 | 方"))
+        #expect(Set(named.textWidths(cardWidth: Self.phoneCard)).count == 1)
+        // English names would break inside a word, so they keep their width.
+        let english = try Self.columns("| | Plan A | Plan B |\n|---|---|---|\n| Performance | 1 | 2 |")
+        #expect(english.textWidths(cardWidth: Self.phoneCard)[0] > 110)
+    }
+
+    /// Too many plans for the card: the names are narrow all the same, and
+    /// the next header reaches in. Beside numbers only, the names take what
+    /// the numbers leave, as before.
+    @Test func rowNamesInWiderTables() throws {
+        let four = try Self.columns("| | 方案一 | 方案二 | 方案三 | 方案四 |\n|---|---|---|---|---|\n| 价格 | 1 | 2 | 3 | 4 |")
+        let widths = four.textWidths(cardWidth: Self.phoneCard)
+        #expect(widths[0] == AssistantComparisonTableColumns.rowNameTextWidth)
+        let third = AssistantMarkdownStyle.comparisonCellInsetFromCard
+            + widths[0] + widths[1] + 5 * AssistantComparisonTableColumns.cellPadding
+        #expect(third <= Self.phoneCard - AssistantComparisonTableColumns.peek)
+
+        // Three plans with short headers: narrow names would end the third
+        // on the card, and nothing would tell of the fourth.
+        for headers in ["| | 苹果 | 三星 | 小米 |", "| | 方案 A | 方案 B | 方案 C |"] {
+            for card in [CGFloat(311), 338, 376] {
+                let columns = try Self.columns(headers + "\n|---|---|---|---|\n| 价格 | 1 | 2 | 3 |")
+                let widths = columns.textWidths(cardWidth: card)
+                let ends = widths.indices.map { index in
+                    AssistantMarkdownStyle.comparisonCellInsetFromCard
+                        + widths[...index].reduce(0) { $0 + $1 + 2 * AssistantComparisonTableColumns.cellPadding }
+                }
+                let cut = try #require(ends.firstIndex { $0 > card })
+                let start = ends[cut - 1] + AssistantComparisonTableColumns.cellPadding
+                #expect(start <= card - AssistantComparisonTableColumns.peek, "\(headers) \(card) \(widths)")
+                #expect(start + columns.columns[cut].headerWidth
+                    > card - AssistantComparisonTableColumns.fadeWidth, "\(headers) \(card) \(widths)")
+            }
+        }
+
+        let numbers = try Self.columns("| | 一月 | 二月 |\n|---|---:|---:|\n| 收入 | 1 | 2 |")
+        let named = try Self.columns("| 项目 | 一月 | 二月 |\n|---|---:|---:|\n| 收入 | 1 | 2 |")
+        #expect(numbers.textWidths(cardWidth: Self.phoneCard) == named.textWidths(cardWidth: Self.phoneCard))
+    }
+
     /// Without number columns a table that fits is drawn as it always was.
     @Test func otherTablesKeepTheirWidthWhereTheyFit() throws {
         let columns = try Self.columns("| a | b | c |\n|---|:---|:---:|\n| 1 | 2 | 3 |")
@@ -428,17 +487,16 @@ struct AssistantMarkdownTableAlignmentTests {
         #expect(Self.cells(session).count == 2)
     }
 
-    /// The table normalizer drops a row's leading empty cells, so the hold
-    /// counts from the first cell with text; and only the divider may have
-    /// doubled outer pipes.
+    /// A blank first cell is a column, so the hold counts it; and only the
+    /// divider may have doubled outer pipes.
     @Test func theHoldCountsColumnsAsTheTableDoes() {
+        let head = "| A | B | C |\n|---|---:|---|\n| 1 | 2 | 3 |\n"
         let session = AssistantStreamingMarkdownRenderSession(content: "", isFinal: false)
-        session.update(
-            content: "| A | B | C |\n|---|---:|---|\n| 1 | 2 | 3 |\n|  | 5 | 正文",
-            isFinal: false
-        )
-        // "正文" will be the second column, which is aligned.
-        #expect(Self.cells(session).last?.contains("正文") == false)
+        session.update(content: head + "|  | 5", isFinal: false)
+        // 5 is in the aligned column and may still grow.
+        #expect(Self.cells(session) == [["1", "2", "3"]])
+        session.update(content: head + "|  | 5 | 正文", isFinal: false)
+        #expect(Self.cells(session).last == ["", "5", "正文"])
         Self.expectAlignedCellsAppearWhole(
             "| A | B | C |\n||:---|---:|:---||\n| a | 12 | c |\n| b | 345 | d |\n\n后文",
             alignedColumns: [1]

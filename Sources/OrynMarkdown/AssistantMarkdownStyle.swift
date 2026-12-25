@@ -21,6 +21,13 @@ import UIKit
     /// changes while streaming.
     nonisolated static let textContainerVerticalSafetyInset: CGFloat = 3
     nonisolated static let bodyLineSpacing: CGFloat = 4.5
+    /// Between two lines of one paragraph that the source breaks. TextKit
+    /// sees two paragraphs; with the block gap the text under a bold title
+    /// stood as far from it as from the next paragraph. A quote has the same.
+    nonisolated static let lineBreakSpacing: CGFloat = 6
+    /// The same inside a list item, whose neighbours are only
+    /// `listItemSpacing` away: its own lines stay closer than theirs.
+    nonisolated static let listLineBreakSpacing: CGFloat = 0
     nonisolated static let listItemSpacing: CGFloat = 6
     nonisolated static let listMarkerSpacing: CGFloat = 7
     nonisolated static let listMarkerWidth: CGFloat = 10

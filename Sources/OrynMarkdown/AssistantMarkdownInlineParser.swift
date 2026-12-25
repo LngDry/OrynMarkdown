@@ -8,9 +8,12 @@ enum AssistantMarkdownInlineParser {
     /// turned `unique_ptr、shared_ptr` into `unique` *ptr、shared* `ptr`
     /// (2026-10-09 library scan). Formulas and bare links are still found.
     nonisolated static func parse(
-        _ text: String,
+        _ source: String,
         resolvesMarkdownSyntax: Bool = true
     ) -> [AssistantMarkdownInline] {
+        // A line break that came through the transport as a marker ends what
+        // any line break ends: a bare link, or a `$` that is a price.
+        let text = restoringLineBreaks(in: source)
         var segments: [AssistantMarkdownInline] = []
         var plain = ""
         var index = text.startIndex
@@ -209,8 +212,10 @@ enum AssistantMarkdownInlineParser {
                 let contentStart = text.index(after: index)
                 if let codeEnd = text[contentStart...].firstIndex(of: "`") {
                     flushPlain()
+                    // Inside a code span a line break is a space, as in GFM.
                     let codeText = String(text[contentStart..<codeEnd])
                         .trimmingCharacters(in: .whitespacesAndNewlines)
+                        .replacingOccurrences(of: "\n", with: " ")
                     if !codeText.isEmpty {
                         segments.append(.inlineCode(codeText))
                     }
@@ -343,6 +348,19 @@ enum AssistantMarkdownInlineParser {
 
         flushPlain()
         return classifyBareCode(in: removeOrphanMathTransportMarkers(from: segments))
+    }
+
+    /// `text` with a line break for each transport marker. The marker is one
+    /// byte that nothing else contains.
+    nonisolated static func restoringLineBreaks(
+        in text: String,
+        with lineBreak: String = "\n"
+    ) -> String {
+        guard text.utf8.contains(0x1E) else { return text }
+        return text.replacingOccurrences(
+            of: AssistantMarkdownTransportNormalizer.hardLineBreakMarker,
+            with: lineBreak
+        )
     }
 
     nonisolated static func renderText(_ segments: [AssistantMarkdownInline]) -> String {

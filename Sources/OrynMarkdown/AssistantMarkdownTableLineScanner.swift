@@ -5,36 +5,104 @@ struct AssistantMarkdownTableLine {
     let isDivider: Bool
 }
 
-enum AssistantMarkdownTableLineScanner {
-    nonisolated static func tableLine(from line: String) -> AssistantMarkdownTableLine? {
-        guard let cells = parseTableCells(line) else {
-            return nil
-        }
+/// How a table cuts its rows into cells, read off its header and divider.
+/// A blank cell is a cell: the header of a comparison table often starts with
+/// one (`| | A | B |`). Only the divider has none, so it says how many columns
+/// there are.
+struct AssistantMarkdownTableShape: Equatable {
+    let columnCount: Int
+    /// `||A|B||`: a provider wrote the outer pipes twice, so the empty piece
+    /// between the two is not a cell.
+    let hasDoubledOuterPipes: Bool
 
-        return AssistantMarkdownTableLine(cells: cells, isDivider: isTableDividerRow(cells))
+    /// `nil` when `divider` is not a divider row.
+    nonisolated init?(header: String, divider: String) {
+        guard let columnCount = AssistantMarkdownTableLineScanner
+            .dividerCells(in: divider)?.count else { return nil }
+        let header = AssistantMarkdownTableLineScanner.enclosedCells(in: header)
+        self.columnCount = columnCount
+        hasDoubledOuterPipes = header.count > columnCount && header.first == ""
     }
 
-    nonisolated private static func parseTableCells(_ line: String) -> [String]? {
-        guard line.hasPrefix("|"), line.contains("|") else {
-            return nil
+    /// The shape of a table whose divider is missing. Nothing says whether
+    /// `||A|B|` starts with a blank cell or a doubled pipe; it is read as the
+    /// latter, which providers do write.
+    nonisolated init(headerWithoutDivider header: String) {
+        var cells = AssistantMarkdownTableLineScanner.enclosedCells(in: header)
+        hasDoubledOuterPipes = cells.first == ""
+        if cells.first == "" { cells.removeFirst() }
+        if cells.last == "" { cells.removeLast() }
+        columnCount = cells.count
+    }
+
+    /// The cells of one of the table's rows, blank ones included. Blank cells
+    /// at the edges are dropped only when the row has more than the table has
+    /// columns.
+    nonisolated func cells(in row: String) -> [String] {
+        var cells = AssistantMarkdownTableLineScanner.enclosedCells(in: row)
+        if hasDoubledOuterPipes, cells.first == "" { cells.removeFirst() }
+        cells = cells.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+        while cells.count > columnCount, cells.last == "" { cells.removeLast() }
+        while cells.count > columnCount, cells.first == "" { cells.removeFirst() }
+        return cells
+    }
+
+    /// How many of the pieces `rawCells` cuts a row into come before its
+    /// first column.
+    nonisolated func piecesBeforeFirstColumn(in row: String) -> Int {
+        let row = row.trimmingCharacters(in: .whitespaces)
+        guard row.hasPrefix("|") else { return 0 }
+        return hasDoubledOuterPipes && row.hasPrefix("||") ? 2 : 1
+    }
+}
+
+enum AssistantMarkdownTableLineScanner {
+    nonisolated static func tableLine(from line: String) -> AssistantMarkdownTableLine? {
+        guard line.hasPrefix("|") else { return nil }
+        if let divider = dividerCells(in: line) {
+            return AssistantMarkdownTableLine(cells: divider, isDivider: true)
         }
 
-        // The cells as GFM reads them: an escaped pipe is a literal `|`.
-        let cells = rawCells(in: line)
-            .map {
+        var cells = enclosedCells(in: line)
+        // Doubled outer pipes; a blank cell the table normalizer has been
+        // through holds spaces.
+        if cells.first == "" { cells.removeFirst() }
+        if cells.last == "" { cells.removeLast() }
+        guard cells.count >= 2 else { return nil }
+        return AssistantMarkdownTableLine(
+            // The cells as GFM reads them: an escaped pipe is a literal `|`.
+            cells: cells.map {
                 $0.replacingOccurrences(of: "\\|", with: "|")
                     .trimmingCharacters(in: .whitespacesAndNewlines)
-            }
-            .drop { $0.isEmpty }
-            .reversed()
-            .drop { $0.isEmpty }
-            .reversed()
+            },
+            isDivider: false
+        )
+    }
 
-        guard cells.count >= 2 else {
-            return nil
-        }
+    /// What the line's outer pipes enclose, cut at the pipes between cells
+    /// and not trimmed. Either outer pipe may be missing.
+    nonisolated static func enclosedCells(in line: String) -> [String] {
+        let line = line.trimmingCharacters(in: .whitespacesAndNewlines)
+        var cells = rawCells(in: line)
+        if line.hasPrefix("|") { cells.removeFirst() }
+        // Only a pipe at the end of the line leaves nothing after it.
+        if cells.last == "" { cells.removeLast() }
+        return cells
+    }
 
-        return Array(cells)
+    /// The cells of a divider row of two or more columns, or `nil` for any
+    /// other line. A divider cell is never blank, so doubled outer pipes and
+    /// stray blanks at its edges do not count.
+    nonisolated static func dividerCells(in line: String) -> [String]? {
+        let cells = Array(
+            rawCells(in: line)
+                .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                .drop { $0.isEmpty }
+                .reversed()
+                .drop { $0.isEmpty }
+                .reversed()
+        )
+        return cells.count >= 2 && isTableDividerRow(cells) ? cells : nil
     }
 
     /// The alignment a divider cell asks for: a colon on the left, on the
@@ -56,14 +124,7 @@ enum AssistantMarkdownTableLineScanner {
     nonisolated static func dividerAlignments(
         in line: String
     ) -> [AssistantMarkdownTableColumnAlignment?]? {
-        let cells = rawCells(in: line)
-            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-            .drop { $0.isEmpty }
-            .reversed()
-            .drop { $0.isEmpty }
-            .reversed()
-        guard cells.count >= 2, isTableDividerRow(Array(cells)) else { return nil }
-        return cells.map { columnAlignment(ofDividerCell: $0) }
+        dividerCells(in: line)?.map { columnAlignment(ofDividerCell: $0) }
     }
 
     nonisolated static func rawCells(in line: String) -> [String] {

@@ -41,7 +41,8 @@ extension AssistantMarkdownTransportNormalizer {
     /// otherwise paints that seed as a standalone `1`. A numbered item with
     /// any body, or one followed by ordinary prose, is preserved verbatim.
     nonisolated static func removeConfirmedEmptyOrderedListMarkers(
-        _ content: String
+        _ content: String,
+        keepsItemTextIndented: Bool = false
     ) -> String {
         var lines = content.components(separatedBy: "\n")
         guard lines.count > 1 else { return content }
@@ -78,7 +79,10 @@ extension AssistantMarkdownTransportNormalizer {
         for index in removals.reversed() {
             lines.remove(at: index)
         }
-        return collapsingBlankLineRuns(lines.joined(separator: "\n"))
+        return collapsingBlankLineRuns(
+            lines.joined(separator: "\n"),
+            keepsItemTextIndented: keepsItemTextIndented
+        )
     }
 
     nonisolated private static let blankLineRunExpression: NSRegularExpression = {
@@ -95,9 +99,18 @@ extension AssistantMarkdownTransportNormalizer {
     /// removed. Inside a code fence those blanks are the code's indentation,
     /// so there the run ends at its last newline and the indentation stays;
     /// stripping it cost 8 of 22 stored answers with code their indentation
-    /// after every blank line.
+    /// after every blank line. A list item nested under an open one keeps its
+    /// indentation too, since nothing else says that it is nested.
+    ///
+    /// The render ledger normalizes what the session already has, so the
+    /// result must come out of a second pass unchanged. With
+    /// `keepsItemTextIndented` a paragraph inside an item stays indented too:
+    /// at the margin it would end the list in that second pass, and the items
+    /// after it would lose their indentation there.
     nonisolated static func collapsingBlankLineRuns(
-        _ source: String
+        _ source: String,
+        keepsItemTextIndented: Bool = false,
+        alwaysTracksItems: Bool = false
     ) -> String {
         let content = dedentingFencedCodeAfterBlankLines(source)
         let matches = blankLineRunExpression.matches(
@@ -110,66 +123,320 @@ extension AssistantMarkdownTransportNormalizer {
         // Fence state is known for every line that starts before `scanned`.
         var scanned = content.startIndex
         var fence = AssistantMarkdownLexicalScanner.FenceTracker()
-        // Columns taken off a list item that follows a blank line; the rest
-        // of its block loses as many (`dedentingFollowingLines`).
+        // Columns taken off a list item, or an item's paragraph, that follows
+        // a blank line; the rest of its block loses as many
+        // (`dedentingLines`).
         var blockDedent = 0
-        func appendBlock(_ block: Substring) {
-            result.append(contentsOf: blockDedent > 0
-                ? dedentingFollowingLines(of: block, by: blockDedent)
-                : String(block))
+        // The same for the code of an open fence, which moves as one: by what
+        // the block loses, but never by more than its opener has.
+        var fenceDedent: Int?
+        // Only a line indented after a blank one, or an indented item under a
+        // fence or a formula, has a place that depends on the items above it.
+        // Either is seen at that line: text further down moves nothing.
+        // `alwaysTracksItems` is for the test that holds this to it.
+        let tracksItems = alwaysTracksItems || matches.contains { match in
+            Range(match.range, in: content).map {
+                isIndentedLine(after: $0, in: content)
+            } ?? false
+        } || mayHaveIndentedItemUnderFenceOrMath(content)
+        var openItems = OpenListItems()
+        // Columns the outermost open item lost: the whole list is indented.
+        var listDedent = 0
+        var blockStart = content.startIndex
+        // Where the first line of the block was written, for a block that
+        // stays indented.
+        var blockColumn = 0
+        // The block began with a fence or a formula of an item, or inside
+        // one, so no dedent says yet where an item right under it goes.
+        var awaitsItem = false
+        // Whether the blanks at `cursor` are still to be dedented.
+        var startsLine = false
+        // Columns between the block's first item and the open item it is
+        // beside, whose place it takes with everything under it.
+        var siblingShift = 0
+        func appendBlock(upTo end: String.Index) {
+            result.append(contentsOf: dedentingLines(
+                of: content[cursor..<end],
+                by: fenceDedent ?? blockDedent,
+                includingFirst: startsLine
+            ))
+            cursor = end
+            startsLine = true
+        }
+        func scanLines(upTo end: String.Index) {
+            while scanned < end {
+                let lineEnd = content[scanned...].firstIndex(of: "\n")
+                    ?? content.endIndex
+                let line = content[scanned..<lineEnd]
+                    .trimmingCharacters(in: .whitespacesAndNewlines)
+                let isFence = fence.isFence(line)
+                if tracksItems, isFence || !fence.isInsideCodeFence {
+                    let indentation = content[scanned..<lineEnd]
+                        .prefix { $0 == " " || $0 == "\t" }
+                    let column = columns(of: indentation)
+                    let isItem = OpenListItems.isListItem(line)
+                    // A line further out than a block that was drawn closer
+                    // in is not part of what moved: taking the same columns
+                    // off an item put it beside its own parent. A marker
+                    // whose text is still to come goes where the item will.
+                    let leavesMovedBlock = scanned != blockStart
+                        && blockDedent > listDedent
+                        && column - listDedent < blockColumn
+                        && !line.isEmpty
+                    if (awaitsItem && isItem) || leavesMovedBlock,
+                       !isFence, !openItems.isInsideDisplayMath {
+                        // Placed as if a blank line came before it.
+                        var entered = openItems
+                        let place = entered.enterBlock(at: column - listDedent)
+                        let drawn = place?.drawn ?? max(0, column - listDedent)
+                        appendBlock(upTo: scanned)
+                        result.append(String(repeating: " ", count: drawn))
+                        cursor = indentation.endIndex
+                        startsLine = false
+                        if isItem {
+                            openItems = entered
+                            siblingShift = place?.siblingShift ?? 0
+                            blockDedent = column - drawn
+                            blockColumn = column - listDedent
+                            awaitsItem = false
+                        }
+                    }
+                    openItems.read(
+                        isFence ? "" : line,
+                        column: column - listDedent - siblingShift,
+                        drawn: column - blockDedent,
+                        startsBlock: scanned == blockStart
+                    )
+                    if isFence, fence.isInsideCodeFence {
+                        if column < blockDedent { appendBlock(upTo: scanned) }
+                        fenceDedent = min(column, blockDedent)
+                    } else if isFence {
+                        if fenceDedent != blockDedent { appendBlock(upTo: lineEnd) }
+                        fenceDedent = nil
+                    }
+                }
+                scanned = lineEnd < content.endIndex
+                    ? content.index(after: lineEnd)
+                    : lineEnd
+            }
         }
         for found in matches {
             guard let match = Range(found.range, in: content) else { continue }
             // The line that ends where the run starts decides: an opening
             // fence line puts the run inside the code, a closing one outside.
-            while scanned < match.lowerBound {
-                let lineEnd = content[scanned...].firstIndex(of: "\n")
-                    ?? content.endIndex
-                let line = content[scanned..<lineEnd]
-                    .trimmingCharacters(in: .whitespacesAndNewlines)
-                fence.isFence(line)
-                scanned = lineEnd < content.endIndex
-                    ? content.index(after: lineEnd)
-                    : lineEnd
-            }
+            scanLines(upTo: match.lowerBound)
             // Blank lines never toggle a fence, so the next line to scan is
             // the one after the run's last newline.
             let lastNewline = content[match].lastIndex(of: "\n")
                 ?? match.lowerBound
-            appendBlock(content[cursor..<match.lowerBound])
+            appendBlock(upTo: match.lowerBound)
             result.append("\n\n")
             let takenBlanks = content[content.index(after: lastNewline)..<match.upperBound]
+            siblingShift = 0
             if fence.isInsideCodeFence {
-                result.append(contentsOf: takenBlanks)
+                result.append(contentsOf: dedentingLines(
+                    of: takenBlanks,
+                    by: fenceDedent ?? 0,
+                    includingFirst: true
+                ))
                 blockDedent = 0
+                awaitsItem = tracksItems
             } else {
                 let nextLineEnd = content[match.upperBound...].firstIndex(of: "\n")
                     ?? content.endIndex
-                let isListItem = content[match.upperBound..<nextLineEnd].range(
-                    of: #"^([-+*]|\d+[.)])[ \t]+\S"#,
-                    options: .regularExpression
-                ) != nil
-                blockDedent = isListItem ? columns(of: takenBlanks) : 0
+                let nextLine = content[match.upperBound..<nextLineEnd]
+                let isListItem = OpenListItems.isListItem(nextLine)
+                let taken = columns(of: takenBlanks)
+                blockDedent = isListItem ? taken : 0
+                awaitsItem = tracksItems
+                    && (openItems.isInsideDisplayMath || mayBelongToItemFromTheMargin(nextLine))
+                if !openItems.isInsideDisplayMath, !mayBelongToItemFromTheMargin(nextLine) {
+                    let holdsIndentation = isListItem
+                        || (keepsItemTextIndented && isPlainText(nextLine))
+                    if holdsIndentation, let place = openItems.enterBlock(at: taken - listDedent) {
+                        result.append(String(repeating: " ", count: place.drawn))
+                        blockDedent = taken - place.drawn
+                        blockColumn = taken - listDedent
+                        siblingShift = isListItem ? place.siblingShift : 0
+                    } else {
+                        // At the margin nothing before it is still open.
+                        openItems.closeAll()
+                        listDedent = blockDedent
+                    }
+                }
             }
             cursor = match.upperBound
+            startsLine = false
             scanned = content.index(after: lastNewline)
+            blockStart = scanned
         }
-        appendBlock(content[cursor...])
+        if awaitsItem || blockDedent > 0 || fenceDedent != nil {
+            scanLines(upTo: content.endIndex)
+        }
+        appendBlock(upTo: content.endIndex)
         return result
     }
 
-    /// A list nested under an item by a blank line (a loose list) lost the
-    /// indentation of its first item only: `   - a` became `- a` while
-    /// `   - b` kept its spaces, and `b` drew as a child of `a`. The rest of
-    /// the block, up to the next blank line, loses the same columns, so its
-    /// items stay siblings of the first (2026-12-15).
-    nonisolated private static func dedentingFollowingLines(
+    /// Code and display formulas are written at the margin inside an item as
+    /// often as indented, so they never end a list; what follows them does.
+    nonisolated static func mayBelongToItemFromTheMargin(
+        _ line: some StringProtocol
+    ) -> Bool {
+        ["```", "~~~", "$$", #"\["#].contains { line.hasPrefix($0) }
+    }
+
+    /// Whether an indented list item may follow a code fence or a display
+    /// formula with no blank line between them; a false answer is exact. One
+    /// pass over the UTF-8, as for `mayHaveIndentedFenceAfterBlankLine`.
+    nonisolated private static func mayHaveIndentedItemUnderFenceOrMath(
+        _ content: String
+    ) -> Bool {
+        content.utf8.withContiguousStorageIfAvailable { bytes in
+            var isUnderFenceOrMath = false
+            var isIndented = false
+            var isBlank = true
+            var previous: UInt8 = 0
+            for byte in bytes {
+                switch byte {
+                case UInt8(ascii: "\n"):
+                    if isBlank { isUnderFenceOrMath = false }
+                    isBlank = true
+                    isIndented = false
+                case UInt8(ascii: " "), UInt8(ascii: "\t"):
+                    if isBlank { isIndented = true }
+                default:
+                    // The first character of a line decides whether it is an
+                    // item; any byte above ASCII may start a number.
+                    if isBlank, isIndented, isUnderFenceOrMath {
+                        switch byte {
+                        case UInt8(ascii: "-"), UInt8(ascii: "+"), UInt8(ascii: "*"),
+                             UInt8(ascii: "0")...UInt8(ascii: "9"), 0x80...:
+                            return true
+                        default:
+                            break
+                        }
+                    }
+                    isBlank = false
+                    switch byte {
+                    case UInt8(ascii: "`"), UInt8(ascii: "~"), UInt8(ascii: "$"):
+                        if previous == byte { isUnderFenceOrMath = true }
+                    case UInt8(ascii: "["), UInt8(ascii: "]"):
+                        if previous == UInt8(ascii: "\\") { isUnderFenceOrMath = true }
+                    default:
+                        break
+                    }
+                }
+                previous = byte
+            }
+            return false
+        } ?? true
+    }
+
+    /// The list items open at a line, outermost first.
+    nonisolated private struct OpenListItems {
+        /// Where an item's marker is: `column` as it was written, without
+        /// the indentation of the whole list, and `drawn` in the result.
+        private struct Item {
+            let column: Int
+            let drawn: Int
+        }
+
+        private var items: [Item] = []
+        private(set) var isInsideDisplayMath = false
+
+        nonisolated static func isListItem(_ line: some StringProtocol) -> Bool {
+            guard let first = line.first,
+                  "-+*".contains(first) || first.isNumber,
+                  !AssistantMarkdownDividerLineScanner.isDivider(line) else { return false }
+            return line.range(
+                of: #"^([-+*]|\d+[.)])[ \t]+\S"#,
+                options: .regularExpression
+            ) != nil
+        }
+
+        nonisolated mutating func closeAll() {
+            items.removeAll()
+        }
+
+        /// Reads a line that does not follow a blank one, or the first line
+        /// after one. `line` is trimmed; `startsBlock` for the latter.
+        nonisolated mutating func read(
+            _ line: String,
+            column: Int,
+            drawn: Int,
+            startsBlock: Bool
+        ) {
+            let beganInsideDisplayMath = isInsideDisplayMath
+            isInsideDisplayMath = AssistantMarkdownTransportNormalizer
+                .displayMathDelimiterScan(in: line, initiallyInside: beganInsideDisplayMath)
+                .isInsideAfterLine
+            guard !beganInsideDisplayMath,
+                  !AssistantMarkdownTransportNormalizer.mayBelongToItemFromTheMargin(line),
+                  let first = line.first else { return }
+            if Self.isListItem(line) {
+                while let last = items.last, last.column >= column {
+                    items.removeLast()
+                }
+                items.append(Item(column: max(0, column), drawn: max(0, drawn)))
+            } else if column <= 0, startsBlock || "#>|-=*_+<".contains(first) {
+                // Other text at the margin right under an item continues it.
+                closeAll()
+            }
+        }
+
+        /// Closes what an item or a paragraph at `column` after a blank line
+        /// is not inside of, and gives the indentation to draw it at, or
+        /// `nil` when no open item holds it. One column more than an item is
+        /// beside that item, unless another one is exactly there; more than
+        /// four past its parent would be code by itself.
+        ///
+        /// `siblingShift` is how far right of the item it is beside it was
+        /// written. The new item takes that item's place, or a second pass,
+        /// which reads both at one column, would put what follows elsewhere.
+        nonisolated mutating func enterBlock(
+            at column: Int
+        ) -> (drawn: Int, siblingShift: Int)? {
+            while let last = items.last, last.column > column {
+                items.removeLast()
+            }
+            var sibling: Item?
+            if let last = items.last, last.column >= column - 1 {
+                sibling = last
+                items.removeLast()
+            }
+            guard let parent = items.last else { return nil }
+            if let sibling { return (sibling.drawn, column - sibling.column) }
+            return (parent.drawn + min(column - parent.column, 4), 0)
+        }
+    }
+
+    /// Not a list item, and nothing that starts another kind of block.
+    nonisolated private static func isPlainText(_ line: Substring) -> Bool {
+        guard let first = line.first else { return false }
+        return !OpenListItems.isListItem(line) && !"#>|<".contains(first)
+    }
+
+    nonisolated private static func isIndentedLine(
+        after blankLines: Range<String.Index>,
+        in content: String
+    ) -> Bool {
+        guard let last = content[blankLines].last else { return false }
+        return (last == " " || last == "\t") && blankLines.upperBound < content.endIndex
+    }
+
+    /// A list at the margin after a blank line loses the indentation of its
+    /// first item; the rest of the block, up to the next blank line, loses the
+    /// same columns, so its items stay siblings of the first (2026-12-15).
+    /// The first line's blanks are often taken already.
+    nonisolated private static func dedentingLines(
         of block: Substring,
-        by width: Int
+        by width: Int,
+        includingFirst: Bool
     ) -> String {
+        guard width > 0 else { return String(block) }
         var lines = block.split(separator: "\n", omittingEmptySubsequences: false)
             .map(String.init)
-        for index in lines.indices.dropFirst() {
+        for index in lines.indices.dropFirst(includingFirst ? 0 : 1) {
             var remaining = width
             var start = lines[index].startIndex
             while start < lines[index].endIndex, remaining > 0 {
@@ -178,7 +445,9 @@ extension AssistantMarkdownTransportNormalizer {
                 remaining -= character == "\t" ? 4 : 1
                 start = lines[index].index(after: start)
             }
-            lines[index] = String(lines[index][start...])
+            // What a tab is wider than the dedent stays, as spaces.
+            lines[index] = String(repeating: " ", count: max(0, -remaining))
+                + lines[index][start...]
         }
         return lines.joined(separator: "\n")
     }

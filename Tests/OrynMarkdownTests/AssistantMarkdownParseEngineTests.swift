@@ -47,7 +47,7 @@ struct AssistantMarkdownParseEngineTests {
         #expect(blocks == [
             .paragraph([
                 .strong("已经完成一行"),
-                .text(" 正在生成 未闭合")
+                .text("\n正在生成 未闭合")
             ])
         ])
     }

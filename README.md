@@ -67,7 +67,7 @@ enter `https://github.com/LngDry/OrynMarkdown`, or add it to `Package.swift`:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/LngDry/OrynMarkdown.git", from: "0.2.0"),
+    .package(url: "https://github.com/LngDry/OrynMarkdown.git", from: "0.2.1"),
 ],
 targets: [
     .target(name: "YourApp", dependencies: [
@@ -174,7 +174,9 @@ is laid out without animation.
 ## What it renders
 
 - Paragraphs with **strong**, *emphasis*, ~~strikethrough~~, `inline code`
-  and `http`/`https` links
+  and `http`/`https` links. A single line break is drawn as a line break, not
+  as a space: a model that breaks a line means to. Text wrapped at a fixed
+  column therefore shows those breaks too
 - Headings (levels 4–6 are drawn as level 3)
 - Ordered, unordered and task lists, nested
 - Quotes
@@ -194,12 +196,8 @@ is laid out without animation.
 - Raw HTML
 - Footnotes
 - Links other than `http`/`https` (shown as text)
-- A list nested in an item with a blank line between them (a loose list) is
-  drawn at the top level; without the blank line it is indented as expected
-- A table whose header starts with an empty cell (`| | A | B |`) is shown as
-  its source text
-- A soft line break in the source becomes a space, also between Chinese or
-  Japanese characters
+- Indenting what a list item holds besides nested lists: its further
+  paragraphs, code blocks and display formulas are drawn at the left margin
 
 ## Known limitations of the math
 

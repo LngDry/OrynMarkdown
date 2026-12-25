@@ -319,10 +319,12 @@ nonisolated final class AssistantStreamingMarkdownRenderLedger {
 
         func flushBufferedLines() {
             let kind = bufferedKind
+            let depth = bufferedListDepth
             var source = bufferedLines.joined(separator: "\n")
                 .trimmingCharacters(in: .newlines)
             bufferedLines.removeAll()
             bufferedKind = nil
+            bufferedListDepth = 0
             lastUnorderedItemText = ""
             if kind == .unorderedList || kind == .orderedList {
                 source = AssistantMarkdownControlNormalizer
@@ -332,7 +334,7 @@ nonisolated final class AssistantStreamingMarkdownRenderLedger {
             }
             if !source.isEmpty {
                 let isList = kind == .unorderedList || kind == .orderedList
-                rawSegments.append((source, isList ? bufferedListDepth : 0))
+                rawSegments.append((source, isList ? depth : 0))
             }
         }
 
@@ -341,7 +343,9 @@ nonisolated final class AssistantStreamingMarkdownRenderLedger {
             as kind: StructuralContainerKind,
             listDepth: Int = 0
         ) {
-            if let bufferedKind, bufferedKind != kind {
+            // An item further out than the first one here is not in its
+            // list: `1. a` / `   - b` / `     1. c` / `2. d` drew `d` beside `c`.
+            if let bufferedKind, bufferedKind != kind || listDepth < bufferedListDepth {
                 flushBufferedLines()
             }
             if bufferedLines.isEmpty {
@@ -352,7 +356,9 @@ nonisolated final class AssistantStreamingMarkdownRenderLedger {
         }
 
         /// A line at the left margin that is not a list item ends every
-        /// list; an indented one may still belong to an item.
+        /// list; an indented one may still belong to an item, and so may
+        /// code and display formulas, which are often written at the margin
+        /// inside one.
         func endListsIfUnindented(_ rawLine: String) {
             if ListNesting.indentation(of: rawLine) == 0 {
                 nesting.reset()
@@ -364,7 +370,6 @@ nonisolated final class AssistantStreamingMarkdownRenderLedger {
             let wasInCodeFence = fence.isInsideCodeFence
             if fence.isFence(trimmed) {
                 if !wasInCodeFence {
-                    endListsIfUnindented(rawLine)
                     flushBufferedLines()
                     bufferedKind = .code
                     bufferedLines.append(rawLine)
@@ -417,9 +422,6 @@ nonisolated final class AssistantStreamingMarkdownRenderLedger {
                 )
             isInDisplayMath = displayScan.isInsideAfterLine
             if beganInsideDisplayMath || displayScan.containsDelimiter {
-                if !beganInsideDisplayMath {
-                    endListsIfUnindented(rawLine)
-                }
                 if bufferedKind != .math {
                     flushBufferedLines()
                     bufferedKind = .math
@@ -431,7 +433,7 @@ nonisolated final class AssistantStreamingMarkdownRenderLedger {
                 continue
             }
 
-            switch AssistantMarkdownLineTokenizer.token(for: rawLine) {
+            switch Self.structuralToken(for: rawLine) {
             case .blank:
                 flushBufferedLines()
             case .heading, .divider:
@@ -481,7 +483,8 @@ nonisolated final class AssistantStreamingMarkdownRenderLedger {
                     // after an ordered item as part of that item.
                     bufferedLines.append(rawLine)
                 } else {
-                    endListsIfUnindented(rawLine)
+                    // Only its first line says which item a paragraph is in.
+                    if bufferedKind != .paragraph { endListsIfUnindented(rawLine) }
                     append(rawLine, as: .paragraph)
                 }
             case .codeFence:
@@ -491,11 +494,35 @@ nonisolated final class AssistantStreamingMarkdownRenderLedger {
         flushBufferedLines()
 
         guard rawSegments.count > 1 || (cutQuotedFence && rawSegments.count == 1) else {
-            return [(structuralMarkdown, false, rawSegments.first?.listDepth ?? 0)]
+            // A block inside a list item still has its indentation.
+            return [(
+                AssistantMarkdownControlNormalizer
+                    .rebaseListBlockForIndependentParsing(structuralMarkdown)
+                    .trimmingCharacters(in: .whitespacesAndNewlines),
+                false,
+                rawSegments.first?.listDepth ?? 0
+            )]
         }
         return rawSegments.enumerated().map { index, segment in
             (segment.source, index < rawSegments.count - 1, segment.listDepth)
         }
+    }
+
+    /// The tokenizer's reading of a line, which knows `- ` and `1. ` only:
+    /// a list written with `*`, `+` or `1)` is cut out of its parent like any
+    /// other, or its items would run into the line before them.
+    private static func structuralToken(for rawLine: String) -> AssistantMarkdownLineToken {
+        let token = AssistantMarkdownLineTokenizer.token(for: rawLine)
+        guard case .paragraph(let line) = token else { return token }
+        if line.hasPrefix("* ") || line.hasPrefix("+ ") {
+            return AssistantMarkdownLineTokenizer.token(for: "- " + line.dropFirst(2))
+        }
+        let digits = line.prefix { $0.isASCII && $0.isNumber }
+        if (1...9).contains(digits.count), line.dropFirst(digits.count).hasPrefix(") ") {
+            return AssistantMarkdownLineTokenizer
+                .token(for: digits + "." + line.dropFirst(digits.count + 1))
+        }
+        return token
     }
 
     /// The line's content after its quote markers (`>`, `> `, `>>`, up to
@@ -962,18 +989,20 @@ nonisolated final class AssistantStreamingMarkdownRenderLedger {
         let trimmed = markdown.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !isFinal else { return trimmed }
         var lines = trimmed.components(separatedBy: .newlines)
+        let lineCount = lines.count
         if isBeingWritten {
             holdUnfinishedAlignedCell(in: &lines)
         }
         if lines.count > 1, let last = lines.last,
-           isTableRowWithoutCell(last)
+           isTableRowWithoutText(last, isBeingWritten: isBeingWritten)
             || (isBeingWritten && lines.count > 2 && isOnlyACellWithInnerPipes(last)) {
             lines.removeLast()
         }
         let table = lines.joined(separator: "\n")
-        return AssistantStreamingMarkdownTailClassifier.hasCompleteTableSyntax(in: table)
-            ? table
-            : nil
+        return AssistantStreamingMarkdownTailClassifier.hasCompleteTableSyntax(
+            in: table,
+            isLastLineWhole: !isBeingWritten || lines.count < lineCount
+        ) ? table : nil
     }
 
     /// A cell of a right-aligned or centred column waits until it is written.
@@ -982,6 +1011,7 @@ nonisolated final class AssistantStreamingMarkdownRenderLedger {
     /// their end as before, and a finished row or table never waits.
     private func holdUnfinishedAlignedCell(in lines: inout [String]) {
         guard lines.count > 2, let row = lines.last,
+              let shape = AssistantMarkdownTableShape(header: lines[0], divider: lines[1]),
               let divider = AssistantMarkdownTableLineScanner
                 .dividerAlignments(in: lines[1]),
               AssistantMarkdownTableRenderModel
@@ -990,17 +1020,10 @@ nonisolated final class AssistantStreamingMarkdownRenderLedger {
             return
         }
         var cellStart = row.startIndex
-        var column = -1
+        var column = -1 - shape.piecesBeforeFirstColumn(in: row)
         for end in cellDelimiters(in: row) + [row.endIndex] {
             defer {
                 if end < row.endIndex { cellStart = row.index(after: end) }
-            }
-            // The table normalizer drops a row's leading empty cells, the
-            // one before an outer pipe included; the first cell with text is
-            // the first column.
-            if column < 0, end < row.endIndex,
-               row[cellStart..<end].allSatisfy(\.isWhitespace) {
-                continue
             }
             column += 1
             guard divider.indices.contains(column),
@@ -1053,20 +1076,26 @@ nonisolated final class AssistantStreamingMarkdownRenderLedger {
         }
         guard pipeCount > delimiters.count else { return false }
         var cellStart = row.startIndex
-        var cellCount = 0
+        var isBlank: [Bool] = []
         for end in delimiters + [row.endIndex] {
-            if !row[cellStart..<end].allSatisfy(\.isWhitespace) { cellCount += 1 }
+            isBlank.append(row[cellStart..<end].allSatisfy(\.isWhitespace))
             if end < row.endIndex { cellStart = row.index(after: end) }
         }
-        return cellCount < 2
+        // Outside the outer pipes there is no cell, blank or not.
+        if isBlank.first == true { isBlank.removeFirst() }
+        if isBlank.last == true { isBlank.removeLast() }
+        return isBlank.count < 2
     }
 
     /// `|`, `| `, `` | ` ``, `| **`: a row whose first cell has no text yet.
-    private func isTableRowWithoutCell(_ line: String) -> Bool {
+    /// While the row is being written, blank cells before its first text
+    /// (`| | `) wait as well, or an empty row would show first.
+    private func isTableRowWithoutText(_ line: String, isBeingWritten: Bool) -> Bool {
         let trimmed = line.trimmingCharacters(in: .whitespaces)
         guard trimmed.hasPrefix("|") else { return false }
+        let openers = isBeingWritten ? "`*_~|" : "`*_~"
         return trimmed.dropFirst().allSatisfy { character in
-            character.isWhitespace || "`*_~".contains(character)
+            character.isWhitespace || openers.contains(character)
         }
     }
 

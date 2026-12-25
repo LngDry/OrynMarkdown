@@ -16,7 +16,9 @@ import OSLog
 ///
 /// - it ends at a blank line, the whole next line has arrived and starts at
 ///   column zero (a pass may read that line: a bare `1.` is dropped when a
-///   bullet follows), and no code fence, `$$`, `\[`, `\(` or `\begin` is
+///   bullet follows), that line ends any list before it (a fence or a display
+///   formula does not, and an item after it may still be nested), and no code
+///   fence, `$$`, `\[`, `\(` or `\begin` is
 ///   open in it, and
 /// - normalizing the whole text, as before, produced exactly the normalized
 ///   tail after the normalized prefix, byte for byte, at the revision that
@@ -177,6 +179,9 @@ nonisolated enum AssistantMarkdownStreamingNormalizationCache {
             // `index` is the first byte of a line whose previous line is blank.
             if bytes[index - 1] == 0x0A, bytes[index - 2] == 0x0A,
                bytes[index] != 0x0A, bytes[index] != 0x20, bytes[index] != 0x09,
+               !AssistantMarkdownTransportNormalizer.mayBelongToItemFromTheMargin(
+                   String(decoding: bytes[index...].prefix(3), as: UTF8.self)
+               ),
                bytes[index...].contains(0x0A) {
                 tried += 1
                 let prefix = String(decoding: bytes[..<index], as: UTF8.self)
